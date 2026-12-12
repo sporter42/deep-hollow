@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Deep Hollow container publishing: an ECR repository for the web image, and an IAM role that
+  GitHub Actions on the repository's main branch assumes through the account's existing GitHub
+  OIDC provider to push images, so no long-lived AWS keys are stored in GitHub.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    arch: GH Actions (main) -OIDC-> CiRole -> push -> WebRepository
+    must:
+      - OIDC provider token.actions.githubusercontent.com pre-exists in acct; not owned by this stack
+    ref: [README.md, .github/workflows/container.yml]
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: sporter42/deep-hollow
+    AllowedPattern: "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+    Description: owner/name of the GitHub repository allowed to push images.
+  RepositoryName:
+    Type: String
+    Default: deep-hollow/web
+    Description: Name of the ECR repository for the web image.
+  CiRoleName:
+    Type: String
+    Default: deep-hollow-github-ci
+    Description: Name of the IAM role GitHub Actions assumes.
+  ImagesToKeep:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    Description: How many of the most recent images ECR keeps; older ones expire.
+
+Resources:
+  WebRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: holds web images; MUTABLE so CI can move `latest` (each push also gets immutable-in-practice SHA tag); lifecycle caps storage cost
+        must:
+          - Retain -> images survive stack delete
+          - name must match ECR_REPOSITORY var in GitHub
+        mutability:
+          RepositoryName: must-never-change
+    Properties:
+      RepositoryName: !Ref RepositoryName
+      ImageTagMutability: MUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      EncryptionConfiguration:
+        EncryptionType: AES256
+      LifecyclePolicy:
+        LifecyclePolicyText: !Sub |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep only the most recent ${ImagesToKeep} images",
+                "selection": { "tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": ${ImagesToKeep} },
+                "action": { "type": "expire" }
+              }
+            ]
+          }
+
+  CiRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: short-lived creds per CI run via OIDC instead of stored access keys
+        must:
+          - trust only aud=sts.amazonaws.com & sub=repo:<GitHubRepository>:ref:refs/heads/main (no PRs/forks/other branches)
+          - push perms scoped to WebRepository ARN only; GetAuthorizationToken needs "*" (no resource-level support)
+    Properties:
+      RoleName: !Ref CiRoleName
+      Description: Assumed by GitHub Actions on main to push Deep Hollow images to ECR.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/main
+      Policies:
+        - PolicyName: push-web-image
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SignInToEcr
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: PushWebImage
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !GetAtt WebRepository.Arn
+
+Outputs:
+  RepositoryUri:
+    Description: Where images are pushed.
+    Value: !GetAtt WebRepository.RepositoryUri
+  CiRoleArn:
+    Description: Set as the AWS_ROLE_ARN variable in GitHub.
+    Value: !GetAtt CiRole.Arn
