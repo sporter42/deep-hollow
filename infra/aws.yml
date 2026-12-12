@@ -42,7 +42,7 @@ Resources:
     UpdateReplacePolicy: Retain
     Metadata:
       com.aws.cloudformation.Context:
-        why: holds web images; MUTABLE so CI can move `latest` (each push also gets immutable-in-practice SHA tag); lifecycle caps storage cost
+        why: holds web images; IMMUTABLE_WITH_EXCLUSION (matches other repos in acct) -> SHA tags immutable, only `main`/`branch-*` can move; lifecycle caps storage cost
         must:
           - Retain -> images survive stack delete
           - name must match ECR_REPOSITORY var in GitHub
@@ -50,7 +50,12 @@ Resources:
           RepositoryName: must-never-change
     Properties:
       RepositoryName: !Ref RepositoryName
-      ImageTagMutability: MUTABLE
+      ImageTagMutability: IMMUTABLE_WITH_EXCLUSION
+      ImageTagMutabilityExclusionFilters:
+        - ImageTagMutabilityExclusionFilterType: WILDCARD
+          ImageTagMutabilityExclusionFilterValue: main
+        - ImageTagMutabilityExclusionFilterType: WILDCARD
+          ImageTagMutabilityExclusionFilterValue: branch-*
       ImageScanningConfiguration:
         ScanOnPush: true
       EncryptionConfiguration:
