@@ -1,7 +1,7 @@
 name: Container
 
 # On every push to main (including merged pull requests): run the checks, then build the
-# image for amd64 and arm64 and push it to ECR, tagged with the commit SHA and `latest`.
+# image for arm64 and push it to ECR, tagged with the commit SHA and `latest`.
 on:
   push:
     branches: [main]
@@ -37,7 +37,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/arm64
           push: true
           tags: |
             ${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}

@@ -40,6 +40,6 @@ docker run --rm -p 8080:80 deep-hollow
 GitHub Actions:
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request: typecheck, tests, build, and a container build.
-- **Container** (`.github/workflows/container.yml`) runs on every push to `main`, including merged pull requests. It runs the same checks, then builds the image for amd64 and arm64 and pushes it to Amazon ECR, tagged with the commit SHA and `latest`.
+- **Container** (`.github/workflows/container.yml`) runs on every push to `main`, including merged pull requests. It runs the same checks, then builds the image for arm64 and pushes it to Amazon ECR, tagged with the commit SHA and `latest`.
 
 The AWS side is the CloudFormation stack `deep-hollow-ci` in `us-east-1`, defined in `infra/aws.yml`. It creates the ECR repository `deep-hollow/web` and the IAM role `deep-hollow-github-ci`. Only workflows running on this repository's `main` branch can assume that role, through the account's GitHub OIDC provider, and it can only push to that one repository, so no AWS keys are stored in GitHub. The workflow reads the role, region and repository from the GitHub repository variables `AWS_ROLE_ARN`, `AWS_REGION` and `ECR_REPOSITORY`.
