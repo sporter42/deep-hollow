@@ -14,11 +14,13 @@ Metadata:
     ref: [README.md, .github/workflows/container.yml]
 
 Parameters:
-  GitHubRepository:
+  GitHubSubjectPrefix:
     Type: String
-    Default: sporter42/deep-hollow
-    AllowedPattern: "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
-    Description: owner/name of the GitHub repository allowed to push images.
+    Default: repo:sporter42@58194466/deep-hollow@1494264195
+    AllowedPattern: "repo:[^:]+"
+    Description: >-
+      The repository part of the GitHub OIDC subject claim. This repository uses immutable subjects
+      (owner and repository IDs), shown by `gh api repos/OWNER/REPO/actions/oidc/customization/sub`.
   RepositoryName:
     Type: String
     Default: deep-hollow/web
@@ -72,7 +74,8 @@ Resources:
       com.aws.cloudformation.Context:
         why: short-lived creds per CI run via OIDC instead of stored access keys
         must:
-          - trust only aud=sts.amazonaws.com & sub=repo:<GitHubRepository>:ref:refs/heads/main (no PRs/forks/other branches)
+          - trust only aud=sts.amazonaws.com & sub=<GitHubSubjectPrefix>:ref:refs/heads/main (no PRs/forks/other branches)
+          - sub uses immutable owner/repo IDs -> a recreated repo of same name cannot assume role
           - push perms scoped to WebRepository ARN only; GetAuthorizationToken needs "*" (no resource-level support)
     Properties:
       RoleName: !Ref CiRoleName
@@ -88,7 +91,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/main
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:ref:refs/heads/main
       Policies:
         - PolicyName: push-web-image
           PolicyDocument:
