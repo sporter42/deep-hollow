@@ -35,6 +35,8 @@ import { senseLabel } from './senseStyles';
 import { hasDisturbedSwarm } from './swarms';
 
 const MARGIN = 48;
+/** Compact maps keep just enough margin for the wrap-around stubs, and fill it with rock. */
+const COMPACT_MARGIN = 28;
 const LABEL_INSET = 14;
 /** How far a passage that wraps around the cave pokes out past the edge of the map. */
 const WRAP_STUB_LENGTH = 24;
@@ -52,10 +54,16 @@ interface CaveMapProps {
   readonly isAiming: boolean;
   readonly isTargetable: (cell: CellId) => boolean;
   readonly onCellClick: (cell: CellId) => void;
+  /**
+   * For small screens: no grid labels, and the rock runs right to the edge of the map,
+   * so no empty border is left between the cave and its container.
+   */
+  readonly isCompact?: boolean;
 }
 
-export function CaveMap({ game, isAiming, isTargetable, onCellClick }: CaveMapProps) {
+export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact = false }: CaveMapProps) {
   const { cave } = game;
+  const margin = isCompact ? COMPACT_MARGIN : MARGIN;
   const isOver = game.status !== 'playing';
   const width = cave.columns * CELL;
   const height = cave.rows * CELL;
@@ -71,14 +79,24 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick }: CaveMapPr
   return (
     <svg
       className="cave-map"
-      viewBox={`${-MARGIN} ${-MARGIN} ${width + MARGIN * 2} ${height + MARGIN * 2}`}
+      viewBox={`${-margin} ${-margin} ${width + margin * 2} ${height + margin * 2}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label="Map of the explored cave"
     >
       <ChasmPaint />
-      <rect className="rock" width={width} height={height} rx={8} />
-      <GridLabels cave={cave} />
+      {isCompact ? (
+        <rect
+          className="rock rock--edge-to-edge"
+          x={-margin}
+          y={-margin}
+          width={width + margin * 2}
+          height={height + margin * 2}
+        />
+      ) : (
+        <rect className="rock" width={width} height={height} rx={8} />
+      )}
+      {!isCompact && <GridLabels cave={cave} />}
       {hiddenCells.map((cell) => (
         <UnexploredMarker key={`hidden-${cell}`} cave={cave} cell={cell} />
       ))}

@@ -4,17 +4,20 @@ import { DifficultyDialog } from './components/DifficultyDialog';
 import { GameScreen } from './components/GameScreen';
 import { HowToPlay } from './components/HowToPlay';
 import { useGame } from './hooks/useGame';
+import { useIsMobile } from './hooks/useIsMobile';
 import { useKeyboardControls } from './hooks/useKeyboardControls';
 import { useSoundSetting } from './hooks/useSoundSetting';
 
 export function App() {
   const { session, travel, shoot, startNewGame } = useGame();
-  const [isChoosingDifficulty, setChoosingDifficulty] = useState(true);
+  // A game restored from the last visit carries straight on; otherwise start by choosing a difficulty.
+  const [isChoosingDifficulty, setChoosingDifficulty] = useState(session === null);
   const [isShowingHelp, setShowingHelp] = useState(false);
   const { isMuted, toggleMuted } = useSoundSetting();
+  const isMobile = useIsMobile();
 
   const beginGame = (difficulty: Difficulty) => {
-    startNewGame(difficulty);
+    startNewGame(difficulty, isMobile ? 'portrait' : 'landscape');
     setChoosingDifficulty(false);
   };
 
@@ -29,19 +32,43 @@ export function App() {
       <header className="app-header">
         <div>
           <h1>Deep Hollow</h1>
-          <p className="tagline">Hunt the Lurker by scent, sound and nerve.</p>
+          <p className="tagline">
+            Hunt the Lurker <span className="tagline-break">by scent, sound and nerve.</span>
+          </p>
         </div>
-        <div className="header-actions">
-          <button type="button" onClick={toggleMuted} aria-pressed={isMuted}>
-            {isMuted ? 'Sound off' : 'Sound on'} <kbd>M</kbd>
-          </button>
-          <button type="button" onClick={showHelp}>
-            How to play <kbd>H</kbd>
-          </button>
-          <button type="button" onClick={askForDifficulty}>
-            New game <kbd>N</kbd>
-          </button>
-        </div>
+        {isMobile ? (
+          <div className="header-actions header-actions--compact">
+            <div className="icon-buttons">
+              <button
+                type="button"
+                className="icon-button"
+                onClick={toggleMuted}
+                aria-pressed={!isMuted}
+                aria-label={isMuted ? 'Sound off' : 'Sound on'}
+              >
+                <span aria-hidden="true">{isMuted ? '🔇' : '🔈'}</span>
+              </button>
+              <button type="button" className="icon-button" onClick={showHelp} aria-label="How to play">
+                <span aria-hidden="true">🛟</span>
+              </button>
+            </div>
+            <button type="button" className="small-button" onClick={askForDifficulty}>
+              New game
+            </button>
+          </div>
+        ) : (
+          <div className="header-actions">
+            <button type="button" onClick={toggleMuted} aria-pressed={isMuted}>
+              {isMuted ? 'Sound off' : 'Sound on'} <kbd>M</kbd>
+            </button>
+            <button type="button" onClick={showHelp}>
+              How to play <kbd>H</kbd>
+            </button>
+            <button type="button" onClick={askForDifficulty}>
+              New game <kbd>N</kbd>
+            </button>
+          </div>
+        )}
       </header>
 
       {session ? (
@@ -51,6 +78,7 @@ export function App() {
           difficulty={session.difficulty}
           isKeyboardEnabled={!isDialogOpen}
           isSoundOn={!isMuted}
+          isMobile={isMobile}
           onTravel={travel}
           onShoot={shoot}
           onRequestNewGame={askForDifficulty}
@@ -62,6 +90,7 @@ export function App() {
       <HowToPlay
         isOpen={isShowingHelp}
         config={session?.game.config ?? DEFAULT_CONFIG}
+        isMobile={isMobile}
         onClose={() => setShowingHelp(false)}
       />
 
