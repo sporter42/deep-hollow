@@ -16,6 +16,8 @@ interface GameScreenProps {
   readonly difficulty: Difficulty;
   readonly isKeyboardEnabled: boolean;
   readonly isSoundOn: boolean;
+  /** On phones the map is tapped to move, so the compass is left out and the bow sits under the map. */
+  readonly isMobile: boolean;
   readonly onTravel: (direction: Direction) => void;
   readonly onShoot: (direction: Direction) => void;
   readonly onRequestNewGame: () => void;
@@ -30,6 +32,7 @@ export function GameScreen({
   difficulty,
   isKeyboardEnabled,
   isSoundOn,
+  isMobile,
   onTravel,
   onShoot,
   onRequestNewGame,
@@ -85,16 +88,30 @@ export function GameScreen({
         {!isBannerDismissed && (
           <GameOverBanner status={game.status} onNewGame={onRequestNewGame} onDismiss={() => setBannerDismissed(true)} />
         )}
-        <CaveMap game={game} isAiming={isAiming} isTargetable={isTargetable} onCellClick={headToward} />
+        <CaveMap
+          game={game}
+          isAiming={isAiming}
+          isTargetable={isTargetable}
+          onCellClick={headToward}
+          isCompact={isMobile}
+        />
       </section>
+
+      {isMobile && (
+        <section className="mobile-controls" aria-label="Controls">
+          <ArrowControls mode={mode} canAim={canAim} onToggleAim={toggleAim} />
+        </section>
+      )}
 
       <aside className="sidebar">
         <StatusBar game={game} difficulty={difficulty} />
         <ChamberInfo game={game} />
-        <section className="panel controls" aria-label="Controls">
-          <CompassControls mode={mode} canHead={canHead} onHead={head} />
-          <ArrowControls mode={mode} canAim={canAim} onToggleAim={toggleAim} />
-        </section>
+        {!isMobile && (
+          <section className="panel controls" aria-label="Controls">
+            <CompassControls mode={mode} canHead={canHead} onHead={head} />
+            <ArrowControls mode={mode} canAim={canAim} onToggleAim={toggleAim} />
+          </section>
+        )}
         <EventLog events={game.log} grid={game.cave} />
       </aside>
     </main>

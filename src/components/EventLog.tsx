@@ -7,20 +7,22 @@ interface EventLogProps {
 }
 
 export function EventLog({ events, grid }: EventLogProps) {
-  const endRef = useRef<HTMLLIElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
 
+  /** Keeps the newest entry in view by scrolling the list itself, never the page. */
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' });
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [events.length]);
 
   return (
     <section className="panel event-log" aria-labelledby="log-heading">
       <h2 id="log-heading">Journal</h2>
-      <ol aria-live="polite">
+      <ol ref={listRef} aria-live="polite">
         {events.map((event, index) => {
           const { text, tone } = narrate(event, grid);
           return (
-            <li key={index} className={`tone--${tone}`} ref={index === events.length - 1 ? endRef : undefined}>
+            <li key={index} className={`tone--${tone}`}>
               {text}
             </li>
           );
