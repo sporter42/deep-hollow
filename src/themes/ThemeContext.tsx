@@ -74,6 +74,7 @@ function applyToPage(theme: Theme): void {
   for (const [name, value] of Object.entries(theme.colors) as [keyof ThemeColors, string][]) {
     root.style.setProperty(cssVariable(name), value);
   }
+  root.style.colorScheme = theme.colorScheme;
   document.title = theme.text.name;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.bg);
   document.querySelector('link[rel="icon"]')?.setAttribute('href', theme.iconHref);

@@ -91,7 +91,7 @@ kbd {
 .chamber-shape { color: var(--color-muted); font-size: 0.9rem; margin-bottom: 0.6rem; }
 .calm { color: var(--color-muted); font-style: italic; }
 .senses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-.sense { padding: 0.35rem 0.7rem; border-left: 3px solid; background: rgba(255, 255, 255, 0.03); border-radius: 4px; font-size: 0.9rem; }
+.sense { padding: 0.35rem 0.7rem; border-left: 3px solid; background: color-mix(in srgb, var(--color-text) 4%, transparent); border-radius: 4px; font-size: 0.9rem; }
 .sense--stench { border-color: var(--color-creature); }
 .sense--draft { border-color: var(--color-pit-sense); }
 .sense--swarm { border-color: var(--color-swarm); margin-bottom: 0.6rem; }
@@ -161,7 +161,7 @@ kbd {
   color: var(--color-muted);
 }
 .game-over-close svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-.game-over-close:focus-visible { color: var(--color-text); background: rgba(255, 255, 255, 0.08); }
+.game-over-close:focus-visible { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .game-over strong { font-size: 1.1rem; }
 .game-over span { color: var(--color-muted); font-size: 0.85rem; }
 .game-over--won { background: var(--color-won-banner); border-color: var(--color-success); }
@@ -297,7 +297,7 @@ kbd {
   button:hover:not(:disabled) { background: var(--color-button-hover); border-color: var(--color-accent); }
   button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
   button.danger:hover:not(:disabled) { background: var(--color-danger-hover); }
-  .game-over-close:hover { color: var(--color-text); background: rgba(255, 255, 255, 0.08); }
+  .game-over-close:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
   .target-cell:hover { opacity: 1; fill: color-mix(in srgb, var(--color-accent) 12%, transparent); }
   .target-cell--aim:hover { fill: color-mix(in srgb, var(--color-danger) 15%, transparent); }
   .button-link:hover { border-color: var(--color-accent); }

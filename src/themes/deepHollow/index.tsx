@@ -9,6 +9,7 @@ export const deepHollow: Theme = {
   id: 'deep-hollow',
   secretHash: 'hollow',
   iconHref: './icon.svg',
+  colorScheme: 'dark',
 
   colors: {
     bg: '#0f0d0b',

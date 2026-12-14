@@ -9,6 +9,7 @@ export const creepyTown: Theme = {
   id: 'creepy-town',
   secretHash: 'creepy',
   iconHref: './creepy-town-icon.svg',
+  colorScheme: 'dark',
 
   colors: {
     bg: '#0c0a12',
