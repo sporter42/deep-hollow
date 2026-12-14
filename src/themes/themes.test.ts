@@ -60,6 +60,10 @@ describe('themes', () => {
       }
     });
 
+    it('marks pits on the map, with a drawing or a ring', () => {
+      expect(Boolean(theme.graphics.Pit) || Boolean(theme.mapWalls?.pitRing)).toBe(true);
+    });
+
     it('labels both senses in the legend', () => {
       expect(theme.text.help.senseLegend.stench(DEFAULT_CONFIG)).toContain(String(DEFAULT_CONFIG.stenchRange));
       expect(theme.text.help.senseLegend.draft(DEFAULT_CONFIG).trim()).not.toBe('');

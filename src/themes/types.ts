@@ -33,6 +33,8 @@ export interface ThemeColors {
   readonly panel: string;
   readonly border: string;
   readonly text: string;
+  /** The game's name in the header. Defaults to `accent`. */
+  readonly title?: string;
   readonly muted: string;
   readonly accent: string;
   readonly accentHover: string;
@@ -70,6 +72,8 @@ export interface MapWalls {
   readonly revealedColor: string;
   /** Walls of chambers tinted `pitSense`: next to a pit, or a pit itself. Defaults to the walls' usual colour. */
   readonly pitSenseColor?: string;
+  /** Marks a pit with a second ring just inside its chamber's wall, instead of the `Pit` drawing. */
+  readonly pitRing?: boolean;
 }
 
 /**
@@ -80,9 +84,11 @@ export interface ThemeGraphics {
   readonly Creature: ComponentType;
   readonly Swarm: ComponentType;
   /** Shared paint (patterns, gradients) for pits, rendered once in the map's SVG. */
-  readonly PitDefs: ComponentType;
-  /** A pit filling a circle of `radius` around the origin. */
-  readonly Pit: ComponentType<{ readonly radius: number }>;
+  readonly PitDefs?: ComponentType;
+  /** A pit filling a circle of `radius` around the origin. Not needed when `mapWalls.pitRing` is set. */
+  readonly Pit?: ComponentType<{ readonly radius: number }>;
+  /** Sizes the dot marking a chamber where the creature was sensed: 0.7 is 30% smaller. Defaults to 1. */
+  readonly creatureSenseScale?: number;
 }
 
 /** Turns a room id into its map label, e.g. "C4". */
@@ -120,6 +126,7 @@ export interface ThemeText {
 
   readonly gameOver: {
     readonly won: string;
+    /** Shown for a loss only when the game cannot tell how it ended; otherwise the banner narrates the cause. */
     readonly lost: string;
     readonly revealed: string;
     readonly again: string;

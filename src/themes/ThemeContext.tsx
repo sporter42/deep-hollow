@@ -71,6 +71,10 @@ function loadTheme(): Theme {
 
 function applyToPage(theme: Theme): void {
   const root = document.documentElement;
+  // Clear the last theme's colours first, so an optional colour this theme leaves out falls back to its default.
+  for (const property of [...root.style].filter((name) => name.startsWith('--color-'))) {
+    root.style.removeProperty(property);
+  }
   for (const [name, value] of Object.entries(theme.colors) as [keyof ThemeColors, string][]) {
     root.style.setProperty(cssVariable(name), value);
   }

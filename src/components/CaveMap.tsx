@@ -45,6 +45,11 @@ const SWARM_SCALE = 0.65;
 const CREATURE_SCALE = 1.12;
 /** How thick a theme's walls are drawn, on each side of a chamber or passage. */
 const WALL_WIDTH = 4;
+/** The space between a chamber's wall and the ring inside it that marks a pit. */
+const PIT_RING_GAP = 4;
+/** The teeth on a pit's ring, pointing in at the top, bottom and each side. */
+const PIT_TOOTH_WIDTH = 9;
+const PIT_TOOTH_LENGTH = 8;
 
 type HazardKind = 'creature' | 'pit' | 'swarm';
 
@@ -88,7 +93,7 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
       role="img"
       aria-label={theme.text.mapLabel}
     >
-      <theme.graphics.PitDefs />
+      {theme.graphics.PitDefs && <theme.graphics.PitDefs />}
       {isCompact ? (
         <rect
           className="rock rock--edge-to-edge"
@@ -199,11 +204,47 @@ function Chamber({ cave, config, theme, room, isVisited, senses, hazard }: Chamb
       ))}
       <circle className="chamber-floor" cx={center.x} cy={center.y} r={CHAMBER_RADIUS} />
       {hasStench && (
-        <circle className="stench" cx={center.x} cy={center.y} r={STENCH_RADIUS}>
+        <circle
+          className="stench"
+          cx={center.x}
+          cy={center.y}
+          r={STENCH_RADIUS * (theme.graphics.creatureSenseScale ?? 1)}
+        >
           <title>{senseLegend.stench(config)}</title>
         </circle>
       )}
-      {hazard && <HazardIcon theme={theme} hazard={hazard} center={center} />}
+      {hazard === 'pit' && theme.mapWalls?.pitRing ? (
+        <PitRing walls={theme.mapWalls} isVisited={isVisited} center={center} name={theme.text.hazardNames.pit} />
+      ) : (
+        hazard && <HazardIcon theme={theme} hazard={hazard} center={center} />
+      )}
+    </g>
+  );
+}
+
+interface PitRingProps {
+  readonly walls: MapWalls;
+  readonly isVisited: boolean;
+  readonly center: { readonly x: number; readonly y: number };
+  readonly name: string;
+}
+
+/** A pit, for themes that mark one with a ring just inside its chamber's wall, in the wall's colour. */
+function PitRing({ walls, isVisited, center, name }: PitRingProps) {
+  const color = walls.pitSenseColor ?? (isVisited ? walls.color : walls.revealedColor);
+  const radius = CHAMBER_RADIUS - PIT_RING_GAP - WALL_WIDTH / 2;
+  /** Each tooth sits on the ring's inner edge and points at the centre. */
+  const base = radius - WALL_WIDTH / 2 + 1;
+  const tip = base - PIT_TOOTH_LENGTH;
+  const halfWidth = PIT_TOOTH_WIDTH / 2;
+  const tooth = `M${-halfWidth},${-base} L${halfWidth},${-base} L0,${-tip} Z`;
+  return (
+    <g className="pit-ring" transform={`translate(${center.x} ${center.y})`}>
+      <title>{name}</title>
+      <circle r={radius} fill="none" stroke={color} strokeWidth={WALL_WIDTH} />
+      {[0, 90, 180, 270].map((angle) => (
+        <path key={angle} d={tooth} fill={color} transform={`rotate(${angle})`} />
+      ))}
     </g>
   );
 }
@@ -218,11 +259,12 @@ interface HazardIconProps {
 function HazardIcon({ theme, hazard, center }: HazardIconProps) {
   const { Creature, Swarm, Pit } = theme.graphics;
   const placeAt = (scale = 1) => `translate(${center.x} ${center.y}) scale(${scale})`;
-  const drawings: Record<HazardKind, { readonly scale?: number; readonly drawing: ReactElement }> = {
+  const drawings: Record<HazardKind, { readonly scale?: number; readonly drawing: ReactElement } | null> = {
     creature: { scale: CREATURE_SCALE, drawing: <Creature /> },
     swarm: { scale: SWARM_SCALE, drawing: <Swarm /> },
-    pit: { drawing: <Pit radius={PIT_RADIUS} /> },
+    pit: Pit ? { drawing: <Pit radius={PIT_RADIUS} /> } : null,
   };
+  if (!drawings[hazard]) return null;
   const { scale, drawing } = drawings[hazard];
   return (
     <g transform={placeAt(scale)}>
