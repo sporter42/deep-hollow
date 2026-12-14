@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomIds } from './cave';
+import { PASSAGES_PER_CHAMBER, roomIds } from './cave';
 import { configFor, DEFAULT_CONFIG, DIFFICULTIES, DIFFICULTY_LEVELS } from './config';
 import { createSeededRng, type Rng } from './random';
 import { shoot, travel } from './rules';
@@ -27,14 +27,14 @@ function stateWith(overrides: Partial<Omit<GameState, 'hazards'>> & { hazards?: 
 }
 
 describe('createGame', () => {
-  it('applies the chosen difficulty to the cave and the swarms', () => {
+  it('applies the chosen difficulty, with three passages from every chamber', () => {
     for (const difficulty of DIFFICULTY_LEVELS) {
       const config = configFor(difficulty);
       const game = createGame(createSeededRng(3), config);
 
       expect(game.config).toBe(config);
       expect(game.hazards.swarms).toHaveLength(DIFFICULTIES[difficulty].swarmCount);
-      expect(game.cave.passages).toHaveLength(Math.round(roomIds(game.cave).length * config.passagesPerRoom));
+      expect(game.cave.passages).toHaveLength((roomIds(game.cave).length * PASSAGES_PER_CHAMBER) / 2);
     }
   });
 

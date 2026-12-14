@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildCave, exitsOf, generateCave, isChamber, MAX_BEND_TURNS, passageFrom, roomIds } from './cave';
+import { buildCave, exitsOf, generateCave, isChamber, MAX_BEND_TURNS, PASSAGES_PER_CHAMBER, passageFrom, roomIds } from './cave';
 import { adjacentRoom, cellIds, coordinatesOf, directionBetween } from './grid';
 import { createSeededRng } from './random';
 import { parseLayout, TEST_CAVE } from './testCave';
 import type { Cave, Passage } from './types';
 
 const SIZE = { columns: 10, rows: 8 };
-const shape = (passagesPerRoom: number, bendChainChance = 0.3) => ({ passageCellRatio: 0.35, passagesPerRoom, bendChainChance });
+const shape = (bendChainChance = 0.3) => ({ passageCellRatio: 0.35, bendChainChance });
 
 function allChambersConnected(cave: Cave): boolean {
   const [start] = roomIds(cave);
@@ -40,7 +40,7 @@ function joinsTheRightChambers(cave: Cave, passage: Passage): boolean {
 
 describe('generateCave', () => {
   it.each([1, 2, 3, 42, 1337])('builds a connected cave of chambers, doors and bends (seed %i)', (seed) => {
-    const cave = generateCave(SIZE, shape(1.2), createSeededRng(seed));
+    const cave = generateCave(SIZE, shape(), createSeededRng(seed));
 
     expect(allChambersConnected(cave)).toBe(true);
     for (const passage of cave.passages) {
@@ -54,12 +54,12 @@ describe('generateCave', () => {
   });
 
   it('uses both doors and bends', () => {
-    const kinds = new Set(generateCave(SIZE, shape(1.2), createSeededRng(4)).passages.map((passage) => passage.kind));
+    const kinds = new Set(generateCave(SIZE, shape(), createSeededRng(4)).passages.map((passage) => passage.kind));
     expect(kinds).toEqual(new Set(['door', 'bend']));
   });
 
   it('never lets two passages leave a chamber the same way or share a side of a passage cell', () => {
-    const cave = generateCave(SIZE, shape(2), createSeededRng(9));
+    const cave = generateCave(SIZE, shape(), createSeededRng(9));
     const chamberExits = cave.passages.flatMap((passage) => passage.ends.map((end) => `${end.room}:${end.exit}`));
     const bendSides = cave.passages.flatMap((passage) =>
       passage.kind === 'bend' ? passage.turns.flatMap(({ cell, sides }) => sides.map((side) => `${cell}:${side}`)) : [],
@@ -70,7 +70,7 @@ describe('generateCave', () => {
 
   it('sometimes chains bends through several passage cells, up to the limit', () => {
     const lengths = [1, 2, 3].flatMap((seed) =>
-      generateCave(SIZE, shape(1.2, 0.5), createSeededRng(seed)).passages.flatMap((passage) =>
+      generateCave(SIZE, shape(0.5), createSeededRng(seed)).passages.flatMap((passage) =>
         passage.kind === 'bend' ? [passage.turns.length] : [],
       ),
     );
@@ -80,22 +80,25 @@ describe('generateCave', () => {
   });
 
   it('digs only single-turn bends when chaining is turned off', () => {
-    const cave = generateCave(SIZE, shape(1.2, 0), createSeededRng(5));
+    const cave = generateCave(SIZE, shape(0), createSeededRng(5));
     expect(cave.passages.every((passage) => passage.kind === 'door' || passage.turns.length === 1)).toBe(true);
   });
 
-  it('builds a bare spanning tree when the passage ratio is below one', () => {
-    const cave = generateCave(SIZE, shape(0), createSeededRng(5));
-    expect(cave.passages).toHaveLength(roomIds(cave).length - 1);
+  it.each([1, 2, 3, 42, 1337])('gives every chamber exactly three passages, to three different chambers (seed %i)', (seed) => {
+    const cave = generateCave(SIZE, shape(), createSeededRng(seed));
+    for (const room of roomIds(cave)) {
+      expect(exitsOf(cave, room)).toHaveLength(PASSAGES_PER_CHAMBER);
+      expect(cave.neighbors[room]).toHaveLength(PASSAGES_PER_CHAMBER);
+    }
   });
 
-  it.each([1.05, 1.2, 1.4])('makes about %f connections per chamber', (ratio) => {
-    const cave = generateCave(SIZE, shape(ratio), createSeededRng(5));
-    expect(cave.passages).toHaveLength(Math.round(roomIds(cave).length * ratio));
+  it('works in portrait too', () => {
+    const cave = generateCave({ columns: 8, rows: 10 }, shape(), createSeededRng(6));
+    expect(roomIds(cave).every((room) => exitsOf(cave, room).length === PASSAGES_PER_CHAMBER)).toBe(true);
   });
 
   it('is reproducible for the same seed', () => {
-    const generate = () => generateCave(SIZE, shape(1.2), createSeededRng(7));
+    const generate = () => generateCave(SIZE, shape(), createSeededRng(7));
     expect(generate()).toEqual(generate());
   });
 
@@ -104,7 +107,7 @@ describe('generateCave', () => {
     { columns: 10, rows: 0 },
     { columns: 4.5, rows: 4 },
   ])('rejects an invalid size %o', (size) => {
-    expect(() => generateCave(size, shape(1.2), createSeededRng(1))).toThrow();
+    expect(() => generateCave(size, shape(), createSeededRng(1))).toThrow();
   });
 });
 

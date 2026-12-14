@@ -124,7 +124,7 @@ export const deepHollow: Theme = {
         medium: 'Winding tunnels with a few shortcuts.',
         hard: 'A tight labyrinth of dead ends, swarming with moths.',
       },
-      stats: (preset) => `${preset.passagesPerRoom} passages per chamber · ${counted(preset.swarmCount, 'moth swarm')}`,
+      stats: (preset) => counted(preset.swarmCount, 'moth swarm'),
     },
 
     help: {

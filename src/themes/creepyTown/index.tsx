@@ -124,8 +124,7 @@ export const creepyTown: Theme = {
         medium: 'Crooked alleys with a few shortcuts.',
         hard: 'A maze of dead-end alleys, aflutter with bats.',
       },
-      stats: (preset) =>
-        `${preset.passagesPerRoom} alleys per house · ${counted(preset.swarmCount, 'bat colony', 'bat colonies')}`,
+      stats: (preset) => counted(preset.swarmCount, 'bat colony', 'bat colonies'),
     },
 
     help: {

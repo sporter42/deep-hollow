@@ -125,7 +125,7 @@ export const wumpus: Theme = {
         medium: 'Twisting tunnels make for a fun adventure.',
         hard: 'A challenging maze of dead ends, crowded with bats.',
       },
-      stats: (preset) => `${preset.passagesPerRoom} tunnels per cavern · ${counted(preset.swarmCount, 'bat colony')}`,
+      stats: (preset) => counted(preset.swarmCount, 'bat colony', 'bat colonies'),
     },
 
     help: {

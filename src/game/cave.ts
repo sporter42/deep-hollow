@@ -22,22 +22,20 @@ const TURNS_FROM: Readonly<Record<Direction, readonly [Direction, Direction]>> =
   west: ['north', 'south'],
 };
 
-const MAX_GENERATION_ATTEMPTS = 200;
+const MAX_GENERATION_ATTEMPTS = 500;
 /** The most passage cells one bend may wind through. */
 export const MAX_BEND_TURNS = 4;
 
 export interface CaveShape {
   readonly passageCellRatio: number;
-  /** Target ratio of connections (doors and bends) to chambers. */
-  readonly passagesPerRoom: number;
   /** How readily a bend chains on through another passage cell; see `GameConfig`. */
   readonly bendChainChance: number;
 }
 
 /**
- * Builds a random cave: scatters passage cells among the chambers, joins every chamber
- * with a spanning tree of doors and bends (some winding through several passage cells),
- * then adds connections until there are roughly `passagesPerRoom` per chamber.
+ * Builds a random cave: scatters passage cells among the chambers, then joins them with
+ * doors and bends (some winding through several passage cells) so that every chamber has
+ * exactly three passages and each can be reached from every other.
  */
 export function generateCave(size: GridSize, shape: CaveShape, rng: Rng): Cave {
   assertValidSize(size);
@@ -160,42 +158,92 @@ function randomLayout(size: GridSize, passageCellRatio: number, rng: Rng): CaveL
   return { ...size, cells: cellIds(size).map(() => (chance(rng, passageCellRatio) ? 'passage' : 'chamber')) };
 }
 
+/** Every chamber has exactly this many passages, so each leads three ways. */
+export const PASSAGES_PER_CHAMBER = 3;
+/** How many choices the search may make for one layout before trying a fresh one. */
+const MAX_SEARCH_STEPS = 4000;
+
 /**
- * Randomised Kruskal for a spanning tree over every chamber, then extra connections
- * wherever sides are still free. Returns null if the layout cannot join every chamber.
+ * Picks connections so every chamber has exactly `PASSAGES_PER_CHAMBER` of them, no two
+ * share a side, no two join the same pair of chambers, and every chamber can be reached.
+ * A backtracking search that always works on the chamber with the fewest options to spare.
+ * Returns null if this layout cannot be finished in time (or at all).
  */
 function chooseConnections(layout: CaveLayout, shape: CaveShape, rng: Rng): Connection[] | null {
   const chambers = roomIds(layout);
-  const candidates = allConnections(layout, shape.bendChainChance, rng);
-  const chosen: Connection[] = [];
+  if (chambers.length < PASSAGES_PER_CHAMBER + 1 || (chambers.length * PASSAGES_PER_CHAMBER) % 2 !== 0) return null;
+
+  const candidates = shuffle(rng, allConnections(layout, shape.bendChainChance, rng)).map((connection) => ({
+    connection,
+    rooms: connectionRooms(layout, connection),
+    sides: connectionSides(layout, connection),
+  }));
+  type Candidate = (typeof candidates)[number];
+  const byRoom = new Map<RoomId, Candidate[]>(chambers.map((room) => [room, []]));
+  for (const candidate of candidates) candidate.rooms.forEach((room) => byRoom.get(room)?.push(candidate));
+
+  const degree = new Map<RoomId, number>(chambers.map((room) => [room, 0]));
   const usedSides = new Set<string>();
-  const sidesOf = (connection: Connection) => connectionSides(layout, connection);
-  const fits = (connection: Connection) => sidesOf(connection).every((key) => !usedSides.has(key));
-  const add = (connection: Connection) => {
-    chosen.push(connection);
-    sidesOf(connection).forEach((key) => usedSides.add(key));
+  const joinedPairs = new Set<string>();
+  const banned = new Set<Candidate>();
+  const chosen: Candidate[] = [];
+  const pairKey = ([a, b]: readonly [RoomId, RoomId]) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  const isOpen = (candidate: Candidate) =>
+    !banned.has(candidate) &&
+    candidate.rooms.every((room) => (degree.get(room) ?? 0) < PASSAGES_PER_CHAMBER) &&
+    !joinedPairs.has(pairKey(candidate.rooms)) &&
+    candidate.sides.every((key) => !usedSides.has(key));
+  const take = (candidate: Candidate, isTaken: boolean) => {
+    const change = isTaken ? 1 : -1;
+    candidate.rooms.forEach((room) => degree.set(room, (degree.get(room) ?? 0) + change));
+    candidate.sides.forEach((key) => (isTaken ? usedSides.add(key) : usedSides.delete(key)));
+    if (isTaken) {
+      joinedPairs.add(pairKey(candidate.rooms));
+      chosen.push(candidate);
+    } else {
+      joinedPairs.delete(pairKey(candidate.rooms));
+      chosen.pop();
+    }
   };
 
-  const joined = new DisjointSet(cellIds(layout).length);
-  for (const connection of shuffle(rng, candidates)) {
-    const [a, b] = connectionRooms(layout, connection);
-    if (!joined.connected(a, b) && fits(connection)) {
-      add(connection);
-      joined.union(a, b);
+  let steps = 0;
+  const search = (): boolean => {
+    if (++steps > MAX_SEARCH_STEPS) return false;
+    let tightest: { room: RoomId; options: Candidate[] } | null = null;
+    let tightestSlack = Infinity;
+    for (const room of chambers) {
+      const needed = PASSAGES_PER_CHAMBER - (degree.get(room) ?? 0);
+      if (needed === 0) continue;
+      const options = (byRoom.get(room) ?? []).filter(isOpen);
+      const slack = options.length - needed;
+      if (slack < 0) return false;
+      if (slack < tightestSlack) {
+        tightest = { room, options };
+        tightestSlack = slack;
+      }
     }
-  }
-  const [first] = chambers;
-  const minimumChambers = 2;
-  if (first === undefined || chambers.length < minimumChambers || !chambers.every((room) => joined.connected(room, first))) {
-    return null;
-  }
+    if (!tightest) return isConnected(layout, chosen.map(({ rooms }) => rooms));
 
-  const target = Math.round(chambers.length * shape.passagesPerRoom);
-  for (const connection of shuffle(rng, candidates)) {
-    if (chosen.length >= target) break;
-    if (fits(connection)) add(connection);
-  }
-  return chosen;
+    // Either this chamber takes its first open option, or it never will.
+    const [option] = tightest.options;
+    if (!option) return false;
+    take(option, true);
+    if (search()) return true;
+    take(option, false);
+    banned.add(option);
+    const found = search();
+    banned.delete(option);
+    return found;
+  };
+
+  return search() ? chosen.map(({ connection }) => connection) : null;
+}
+
+function isConnected(layout: CaveLayout, links: readonly (readonly [RoomId, RoomId])[]): boolean {
+  const joined = new DisjointSet(cellIds(layout).length);
+  links.forEach(([a, b]) => joined.union(a, b));
+  const [first, ...rest] = roomIds(layout);
+  return first !== undefined && rest.every((room) => joined.connected(room, first));
 }
 
 function allConnections(layout: CaveLayout, bendChainChance: number, rng: Rng): Connection[] {
