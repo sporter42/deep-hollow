@@ -20,12 +20,15 @@ export interface GameConfig {
   readonly startingArrows: number;
   /** How many passages away the Lurker's stench can be smelled. */
   readonly stenchRange: number;
+  /** Only deal games that can be won without guessing (see `canWinWithoutGuessing`). */
+  readonly isWinnableWithoutGuessing?: boolean;
 }
 
 export interface DifficultyPreset {
   readonly label: string;
   readonly passagesPerRoom: number;
   readonly swarmCount: number;
+  readonly isWinnableWithoutGuessing: boolean;
 }
 
 export const DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
@@ -35,20 +38,23 @@ export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyPreset>> = {
     label: 'Easy',
     passagesPerRoom: 1.4,
     swarmCount: 1,
+    isWinnableWithoutGuessing: true,
   },
   medium: {
     label: 'Medium',
     passagesPerRoom: 1.2,
     swarmCount: 3,
+    isWinnableWithoutGuessing: false,
   },
   hard: {
     label: 'Hard',
     passagesPerRoom: 1.05,
     swarmCount: 5,
+    isWinnableWithoutGuessing: false,
   },
 };
 
-const BASE_CONFIG: Omit<GameConfig, 'passagesPerRoom' | 'swarmCount'> = {
+const BASE_CONFIG: Omit<GameConfig, 'passagesPerRoom' | 'swarmCount' | 'isWinnableWithoutGuessing'> = {
   columns: 10,
   rows: 8,
   passageCellRatio: 0.35,
@@ -59,8 +65,8 @@ const BASE_CONFIG: Omit<GameConfig, 'passagesPerRoom' | 'swarmCount'> = {
 };
 
 export function configFor(difficulty: Difficulty): GameConfig {
-  const { passagesPerRoom, swarmCount } = DIFFICULTIES[difficulty];
-  return { ...BASE_CONFIG, passagesPerRoom, swarmCount };
+  const { passagesPerRoom, swarmCount, isWinnableWithoutGuessing } = DIFFICULTIES[difficulty];
+  return { ...BASE_CONFIG, passagesPerRoom, swarmCount, isWinnableWithoutGuessing };
 }
 
 export const DEFAULT_CONFIG: GameConfig = configFor('medium');
