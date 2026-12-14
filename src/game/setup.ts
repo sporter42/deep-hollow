@@ -7,7 +7,7 @@ import { canWinWithoutGuessing } from './solver';
 
 /**
  * How many games to deal, at most, looking for one that can be won without guessing.
- * About half of easy games qualify, so this is never reached in practice.
+ * About a third of easy games qualify, so this is never reached in practice.
  */
 const MAX_DEALS = 200;
 

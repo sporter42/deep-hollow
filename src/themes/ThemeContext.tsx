@@ -18,7 +18,7 @@ export function useTheme(): ThemeControls {
 
 /**
  * Holds the chosen theme and dresses the page in it: colours, tab title, tab icon.
- * Players choose with Shift-T, or with a theme's secret URL hash (e.g. `#creepy`), which
+ * Players choose with Shift-T, or with a theme's secret URL hash (e.g. `#wumpus`), which
  * works on phones too. Either way the choice is remembered in this browser.
  */
 export function ThemeProvider({ children }: { readonly children: ReactNode }) {

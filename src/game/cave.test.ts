@@ -92,6 +92,12 @@ describe('generateCave', () => {
     }
   });
 
+  it('still manages when most cells are passage cells', () => {
+    const cave = generateCave(SIZE, { passageCellRatio: 0.55, bendChainChance: 0.3 }, createSeededRng(8));
+    expect(roomIds(cave).every((room) => exitsOf(cave, room).length === PASSAGES_PER_CHAMBER)).toBe(true);
+    expect(allChambersConnected(cave)).toBe(true);
+  });
+
   it('works in portrait too', () => {
     const cave = generateCave({ columns: 8, rows: 10 }, shape(), createSeededRng(6));
     expect(roomIds(cave).every((room) => exitsOf(cave, room).length === PASSAGES_PER_CHAMBER)).toBe(true);

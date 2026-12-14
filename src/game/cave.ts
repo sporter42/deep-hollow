@@ -40,7 +40,8 @@ export interface CaveShape {
 export function generateCave(size: GridSize, shape: CaveShape, rng: Rng): Cave {
   assertValidSize(size);
   for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
-    const layout = randomLayout(size, shape.passageCellRatio, rng);
+    const layout = repairLayout(randomLayout(size, shape.passageCellRatio, rng), rng);
+    if (!layout) continue;
     const connections = chooseConnections(layout, shape, rng);
     if (connections) {
       return buildCave(
@@ -152,6 +153,34 @@ function bendEnds(layout: CaveLayout, turns: Bend): [PassageEnd, PassageEnd] {
     { room: adjacentRoom(layout, first.cell, entry), exit: OPPOSITE[entry] },
     { room: adjacentRoom(layout, last.cell, exit), exit: OPPOSITE[exit] },
   ];
+}
+
+/**
+ * Fixes the two things that most often make a layout impossible to finish: a chamber with
+ * fewer than three chambers it could ever connect to, and an odd number of chambers (three
+ * passages each only adds up with an even number). Each is fixed by turning a chamber into
+ * a passage cell, which can itself open new bends for the chambers around it.
+ * Returns null if too little of the layout is left.
+ */
+function repairLayout(layout: CaveLayout, rng: Rng): CaveLayout | null {
+  let cells = [...layout.cells];
+  for (;;) {
+    const current = { ...layout, cells };
+    const chambers = roomIds(current);
+    if (chambers.length <= PASSAGES_PER_CHAMBER) return null;
+    const partners = new Map<RoomId, Set<RoomId>>(chambers.map((room) => [room, new Set()]));
+    for (const connection of allConnections(current, 1, rng)) {
+      const [a, b] = connectionRooms(current, connection);
+      partners.get(a)?.add(b);
+      partners.get(b)?.add(a);
+    }
+    const boxedIn = chambers.filter((room) => (partners.get(room)?.size ?? 0) < PASSAGES_PER_CHAMBER);
+    const isOdd = (chambers.length * PASSAGES_PER_CHAMBER) % 2 !== 0;
+    if (boxedIn.length === 0 && !isOdd) return current;
+    const [victim] = shuffle(rng, boxedIn.length > 0 ? boxedIn : chambers);
+    if (victim === undefined) return null;
+    cells = cells.map((kind, cell) => (cell === victim ? 'passage' : kind));
+  }
 }
 
 function randomLayout(size: GridSize, passageCellRatio: number, rng: Rng): CaveLayout {

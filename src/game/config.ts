@@ -48,7 +48,7 @@ export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyPreset>> = {
 const BASE_CONFIG: Omit<GameConfig, 'swarmCount' | 'isWinnableWithoutGuessing'> = {
   columns: 10,
   rows: 8,
-  passageCellRatio: 0.35,
+  passageCellRatio: 0.55,
   bendChainChance: 0.3,
   chasmCount: 3,
   startingArrows: 1,

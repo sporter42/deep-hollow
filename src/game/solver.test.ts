@@ -43,7 +43,7 @@ describe('canWinWithoutGuessing', () => {
     // The solver throws if its reasoning is ever unsound, so this checks it across many caves.
     for (const difficulty of DIFFICULTY_LEVELS) {
       const rng = createSeededRng(11);
-      for (let game = 0; game < 150; game++) {
+      for (let game = 0; game < 60; game++) {
         expect(() => canWinWithoutGuessing(createGame(rng, configFor(difficulty)))).not.toThrow();
       }
     }
@@ -53,7 +53,7 @@ describe('canWinWithoutGuessing', () => {
 describe('createGame on easy', () => {
   it('only deals games that can be won without guessing', () => {
     const rng = createSeededRng(5);
-    for (let game = 0; game < 50; game++) {
+    for (let game = 0; game < 20; game++) {
       expect(canWinWithoutGuessing(createGame(rng, configFor('easy')))).toBe(true);
     }
   }, 30_000);

@@ -8,7 +8,7 @@ import type { Difficulty, DifficultyPreset, Direction, GameConfig, GameEvent, Ro
 export interface Theme {
   /** Stable id, saved in the browser to remember the player's choice. */
   readonly id: string;
-  /** Opening the game at this URL hash (without `#`) switches to the theme, e.g. `#creepy`. */
+  /** Opening the game at this URL hash (without `#`) switches to the theme, e.g. `#wumpus`. */
   readonly secretHash: string;
   /** Tab icon, relative to the page so it works under any path prefix. */
   readonly iconHref: string;
