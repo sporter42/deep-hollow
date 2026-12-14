@@ -12,6 +12,8 @@ export interface Theme {
   readonly secretHash: string;
   /** Tab icon, relative to the page so it works under any path prefix. */
   readonly iconHref: string;
+  /** The same icon as a PNG, for browsers that do not show SVG tab icons, such as Safari. */
+  readonly iconPngHref: string;
   /** Whether the theme is light or dark, so the browser's own controls and scrollbars match. */
   readonly colorScheme: 'light' | 'dark';
   readonly colors: ThemeColors;
