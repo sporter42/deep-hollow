@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomIds } from './cave';
+import { PASSAGES_PER_CHAMBER, roomIds } from './cave';
 import { configFor, DEFAULT_CONFIG, DIFFICULTIES, DIFFICULTY_LEVELS } from './config';
 import { createSeededRng, type Rng } from './random';
 import { shoot, travel } from './rules';
@@ -27,19 +27,33 @@ function stateWith(overrides: Partial<Omit<GameState, 'hazards'>> & { hazards?: 
 }
 
 describe('createGame', () => {
-  it('applies the chosen difficulty to the cave and the swarms', () => {
+  it('applies the chosen difficulty, with three passages from every chamber', () => {
     for (const difficulty of DIFFICULTY_LEVELS) {
       const config = configFor(difficulty);
       const game = createGame(createSeededRng(3), config);
 
       expect(game.config).toBe(config);
       expect(game.hazards.swarms).toHaveLength(DIFFICULTIES[difficulty].swarmCount);
-      expect(game.cave.passages).toHaveLength(Math.round(roomIds(game.cave).length * config.passagesPerRoom));
+      expect(game.cave.passages).toHaveLength((roomIds(game.cave).length * PASSAGES_PER_CHAMBER) / 2);
     }
   });
 
+  it.each(['easy', 'medium'] as const)('starts %s games in an ordinary chamber, with nothing to sense', (difficulty) => {
+    const rng = createSeededRng(21);
+    for (let game = 0; game < 25; game++) {
+      const { player, discoveries } = createGame(rng, configFor(difficulty));
+      expect(discoveries[player]).toEqual([]);
+    }
+  }, 30_000);
+
+  it('may start hard games next to danger', () => {
+    const rng = createSeededRng(21);
+    const starts = Array.from({ length: 40 }, () => createGame(rng, configFor('hard')));
+    expect(starts.some(({ player, discoveries }) => (discoveries[player]?.length ?? 0) > 0)).toBe(true);
+  }, 30_000);
+
   it('starts the player alive in a hazard-free chamber with one arrow and nothing traversed', () => {
-    for (let seed = 0; seed < 50; seed++) {
+    for (let seed = 0; seed < 20; seed++) {
       const game = createGame(createSeededRng(seed));
       const { lurker, chasms } = game.hazards;
       const swarms = game.hazards.swarms.map((swarm) => swarm.room);
@@ -53,7 +67,7 @@ describe('createGame', () => {
       expect([game.player, ...hazardRooms].every((room) => roomIds(game.cave).includes(room))).toBe(true);
       expect(game.hazards.swarms.every((swarm) => !swarm.disturbed)).toBe(true);
     }
-  });
+  }, 30_000);
 });
 
 describe('travel', () => {

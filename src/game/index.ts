@@ -29,15 +29,7 @@ export {
   OFFSETS,
   OPPOSITE,
 } from './grid';
-export {
-  columnLabel,
-  describeChamber,
-  narrate,
-  roomLabel,
-  SENSE_DESCRIPTIONS,
-  type Narration,
-  type Tone,
-} from './narrator';
+export { columnLabel, roomLabel } from './labels';
 export { defaultRng, createSeededRng, type Rng } from './random';
 export { senseSurroundings } from './senses';
 export { shoot, travel } from './rules';

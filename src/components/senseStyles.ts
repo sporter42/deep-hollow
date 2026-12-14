@@ -1,15 +1,7 @@
-import type { GameConfig, Sense } from '../game';
+import type { Sense } from '../game';
 
+/** The colour that marks each sense on the map and in the help legend, set by the theme. */
 export const SENSE_COLORS: Readonly<Record<Sense, string>> = {
-  stench: 'var(--color-stench)',
-  draft: 'var(--color-draft)',
+  stench: 'var(--color-creature-sense)',
+  draft: 'var(--color-pit-sense)',
 };
-
-export function senseLabel(sense: Sense, config: GameConfig): string {
-  switch (sense) {
-    case 'stench':
-      return `Red dot (stench): the Lurker is within ${config.stenchRange} passage${config.stenchRange === 1 ? '' : 's'}`;
-    case 'draft':
-      return 'Green chamber (draft): a chasm is one passage away';
-  }
-}

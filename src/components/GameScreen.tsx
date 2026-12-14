@@ -86,7 +86,13 @@ export function GameScreen({
     <main className="layout">
       <section className="panel map-panel" aria-label="Cave map">
         {!isBannerDismissed && (
-          <GameOverBanner status={game.status} onNewGame={onRequestNewGame} onDismiss={() => setBannerDismissed(true)} />
+          <GameOverBanner
+            status={game.status}
+            log={game.log}
+            grid={game.cave}
+            onNewGame={onRequestNewGame}
+            onDismiss={() => setBannerDismissed(true)}
+          />
         )}
         <CaveMap
           game={game}

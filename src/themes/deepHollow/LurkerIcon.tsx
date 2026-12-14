@@ -20,19 +20,18 @@ const GLINTS = [
   { cx: 6, cy: 0 },
 ];
 
-export function LurkerIcon({ className }: { readonly className?: string }) {
+const TENTACLE_STROKE = { fill: 'none', strokeWidth: 3.6, strokeLinecap: 'round' } as const;
+
+export function LurkerIcon() {
   return (
-    <g className={className}>
-      <path className="lurker-tentacles lurker-tentacles--back" d={INNER_TENTACLES} />
-      <path className="lurker-tentacles" d={OUTER_TENTACLES} />
-      <path className="lurker-body" d={HORNS} />
-      <path className="lurker-body" d={SPINES} />
-      <path className="lurker-body" d={HEAD} />
-      <path className="lurker-shade" d={SHADING} />
-      <path className="lurker-shade" d={BROW} />
-      <path className="lurker-eyes" d={EYES} />
+    <g pointerEvents="none">
+      <path {...TENTACLE_STROKE} stroke="#a8352f" d={INNER_TENTACLES} />
+      <path {...TENTACLE_STROKE} stroke="var(--color-creature)" d={OUTER_TENTACLES} />
+      <path fill="var(--color-creature)" d={`${HORNS}${SPINES}${HEAD}`} />
+      <path fill="#000" opacity={0.28} d={`${SHADING}${BROW}`} />
+      <path fill="var(--color-rock)" d={EYES} />
       {GLINTS.map((glint) => (
-        <circle key={glint.cx} className="lurker-glint" cx={glint.cx} cy={glint.cy} r={1.1} />
+        <circle key={glint.cx} fill="#ffd27a" cx={glint.cx} cy={glint.cy} r={1.1} />
       ))}
     </g>
   );

@@ -13,9 +13,16 @@ const STROKES = [
 
 const BODY = { rx: 2.6, ry: 6 };
 
-export function MothIcon({ className }: { readonly className?: string }) {
+export function MothIcon() {
   return (
-    <g className={className}>
+    <g
+      stroke="var(--color-swarm)"
+      fill="var(--color-swarm)"
+      strokeWidth={3.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      pointerEvents="none"
+    >
       <path d={STROKES.join('')} fill="none" />
       <ellipse rx={BODY.rx} ry={BODY.ry} />
     </g>

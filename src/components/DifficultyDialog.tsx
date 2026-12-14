@@ -1,6 +1,7 @@
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { DIFFICULTIES, DIFFICULTY_LEVELS, type Difficulty } from '../game';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { useTheme } from '../themes';
 
 interface DifficultyDialogProps {
   readonly isOpen: boolean;
@@ -14,6 +15,7 @@ interface DifficultyDialogProps {
 const FOCUS_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
 export function DifficultyDialog({ isOpen, canCancel, suggested, onChoose, onCancel }: DifficultyDialogProps) {
+  const { difficulty } = useTheme().theme.text;
   const { ref: dialogRef, show } = useModalDialog(isOpen, (dialog) =>
     optionButtons(dialog)[DIFFICULTY_LEVELS.indexOf(suggested)]?.focus(),
   );
@@ -53,8 +55,8 @@ export function DifficultyDialog({ isOpen, canCancel, suggested, onChoose, onCan
       onClose={handleClose}
       onKeyDown={handleKeyDown}
     >
-      <h2 id="difficulty-heading">Choose your descent</h2>
-      <p className="hint">How treacherous should the Hollow be?</p>
+      <h2 id="difficulty-heading">{difficulty.heading}</h2>
+      <p className="hint">{difficulty.prompt}</p>
       <div className="difficulty-options">
         {DIFFICULTY_LEVELS.map((level, index) => {
           const preset = DIFFICULTIES[level];
@@ -63,18 +65,15 @@ export function DifficultyDialog({ isOpen, canCancel, suggested, onChoose, onCan
               <span className="difficulty-name">
                 {preset.label} <kbd>{index + 1}</kbd>
               </span>
-              <span className="difficulty-description">{preset.description}</span>
-              <span className="difficulty-stats">
-                {preset.passagesPerRoom} passages per chamber · {preset.swarmCount} moth swarm
-                {preset.swarmCount === 1 ? '' : 's'}
-              </span>
+              <span className="difficulty-description">{difficulty.descriptions[level]}</span>
+              <span className="difficulty-stats">{difficulty.stats(preset)}</span>
             </button>
           );
         })}
       </div>
       {canCancel && (
         <button type="button" className="dialog-cancel" onClick={onCancel}>
-          Back to the hunt <kbd>Esc</kbd>
+          {difficulty.backToGame} <kbd>Esc</kbd>
         </button>
       )}
     </dialog>

@@ -7,6 +7,7 @@ import { useGame } from './hooks/useGame';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useKeyboardControls } from './hooks/useKeyboardControls';
 import { useSoundSetting } from './hooks/useSoundSetting';
+import { useTheme } from './themes';
 
 export function App() {
   const { session, travel, shoot, startNewGame } = useGame();
@@ -15,6 +16,7 @@ export function App() {
   const [isShowingHelp, setShowingHelp] = useState(false);
   const { isMuted, toggleMuted } = useSoundSetting();
   const isMobile = useIsMobile();
+  const { theme, cycleTheme } = useTheme();
 
   const beginGame = (difficulty: Difficulty) => {
     startNewGame(difficulty, isMobile ? 'portrait' : 'landscape');
@@ -25,15 +27,16 @@ export function App() {
   const showHelp = () => setShowingHelp(true);
   const isDialogOpen = isChoosingDifficulty || isShowingHelp;
 
-  useKeyboardControls({ h: showHelp, n: askForDifficulty, m: toggleMuted }, !isDialogOpen);
+  // Shift-T is a hidden shortcut that cycles through the themes.
+  useKeyboardControls({ h: showHelp, n: askForDifficulty, m: toggleMuted, T: cycleTheme }, !isDialogOpen);
 
   return (
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>Deep Hollow</h1>
+          <h1>{theme.text.name}</h1>
           <p className="tagline">
-            Hunt the Lurker <span className="tagline-break">by scent, sound and nerve.</span>
+            {theme.text.tagline[0]} <span className="tagline-break">{theme.text.tagline[1]}</span>
           </p>
         </div>
         {isMobile ? (

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import {
   adjacentRoom,
   cellIds,
@@ -28,10 +29,8 @@ import {
   HALF,
   PASSAGE_WIDTH,
 } from './caveGeometry';
-import { LurkerIcon } from './LurkerIcon';
-import { MothIcon } from './MothIcon';
+import { useTheme, type MapWalls, type Theme } from '../themes';
 import { PersonFigure } from './PersonFigure';
-import { senseLabel } from './senseStyles';
 import { hasDisturbedSwarm } from './swarms';
 
 const MARGIN = 48;
@@ -41,12 +40,18 @@ const LABEL_INSET = 14;
 /** How far a passage that wraps around the cave pokes out past the edge of the map. */
 const WRAP_STUB_LENGTH = 24;
 const STENCH_RADIUS = 27;
-const CHASM_PIT_RADIUS = 24;
-const MOTH_SCALE = 0.65;
-const LURKER_SCALE = 1.12;
+const PIT_RADIUS = 24;
+const SWARM_SCALE = 0.65;
+const CREATURE_SCALE = 1.12;
+/** How thick a theme's walls are drawn, on each side of a chamber or passage. */
+const WALL_WIDTH = 4;
+/** The space between a chamber's wall and the ring inside it that marks a pit. */
+const PIT_RING_GAP = 4;
+/** The teeth on a pit's ring, pointing in at the top, bottom and each side. */
+const PIT_TOOTH_WIDTH = 9;
+const PIT_TOOTH_LENGTH = 8;
 
-type HazardKind = 'lurker' | 'chasm' | 'swarm';
-const HAZARD_NAMES: Record<HazardKind, string> = { lurker: 'The Lurker', chasm: 'Chasm', swarm: 'Moth swarm' };
+type HazardKind = 'creature' | 'pit' | 'swarm';
 
 interface CaveMapProps {
   readonly game: GameState;
@@ -63,6 +68,7 @@ interface CaveMapProps {
 
 export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact = false }: CaveMapProps) {
   const { cave } = game;
+  const { theme } = useTheme();
   const margin = isCompact ? COMPACT_MARGIN : MARGIN;
   const isOver = game.status !== 'playing';
   const width = cave.columns * CELL;
@@ -74,17 +80,20 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
   const isWalked = (passage: Passage) => game.traversedPassages.includes(passage.id);
   const visiblePassages = cave.passages.filter((passage) => isOver || isWalked(passage));
   const visibleChambers = cellIds(cave).filter((cell) => isChamber(cave, cell) && (isOver || isVisited(cell)));
+  /** During play, only a disturbed swarm shows; afterwards, every hazard. */
+  const hazardAt = (room: RoomId): HazardKind | null =>
+    isOver ? hazardIn(game, room) : hasDisturbedSwarm(game, room) ? 'swarm' : null;
   const hiddenCells = cellIds(cave).filter((cell) => !isOver && !(isChamber(cave, cell) && isVisited(cell)));
 
   return (
     <svg
-      className="cave-map"
+      className={`cave-map ${theme.mapWalls ? 'cave-map--outlined' : ''}`}
       viewBox={`${-margin} ${-margin} ${width + margin * 2} ${height + margin * 2}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Map of the explored cave"
+      aria-label={theme.text.mapLabel}
     >
-      <ChasmPaint />
+      {theme.graphics.PitDefs && <theme.graphics.PitDefs />}
       {isCompact ? (
         <rect
           className="rock rock--edge-to-edge"
@@ -100,6 +109,17 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
       {hiddenCells.map((cell) => (
         <UnexploredMarker key={`hidden-${cell}`} cave={cave} cell={cell} />
       ))}
+      {theme.mapWalls && (
+        <CaveWalls
+          cave={cave}
+          walls={theme.mapWalls}
+          passages={visiblePassages}
+          isWalked={isWalked}
+          chambers={visibleChambers}
+          isVisited={isVisited}
+          isPitSensed={(room) => sensesAt(room).includes('draft') || hazardAt(room) === 'pit'}
+        />
+      )}
       {visiblePassages.map((passage) =>
         passage.kind === 'bend' ? (
           <path
@@ -110,16 +130,17 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
           />
         ) : null,
       )}
-      <WrapStubs cave={cave} passages={visiblePassages} />
+      <WrapStubs cave={cave} passages={visiblePassages} isOutlined={Boolean(theme.mapWalls)} />
       {visibleChambers.map((room) => (
         <Chamber
           key={`chamber-${room}`}
           cave={cave}
           config={game.config}
+          theme={theme}
           room={room}
           isVisited={isVisited(room)}
           senses={sensesAt(room)}
-          hazard={isOver ? hazardIn(game, room) : hasDisturbedSwarm(game, room) ? 'swarm' : null}
+          hazard={hazardAt(room)}
         />
       ))}
       <PlayerToken cave={cave} room={game.player} isDead={game.status === 'lost'} />
@@ -152,6 +173,7 @@ function GridLabels({ cave }: { readonly cave: Cave }) {
 interface ChamberProps {
   readonly cave: Cave;
   readonly config: GameConfig;
+  readonly theme: Theme;
   readonly room: RoomId;
   readonly isVisited: boolean;
   readonly senses: readonly Sense[];
@@ -159,7 +181,8 @@ interface ChamberProps {
 }
 
 /** A chamber: a round room with a doorway on each side a passage leaves from, tinted by what was sensed there. */
-function Chamber({ cave, config, room, isVisited, senses, hazard }: ChamberProps) {
+function Chamber({ cave, config, theme, room, isVisited, senses, hazard }: ChamberProps) {
+  const { senseLegend } = theme.text.help;
   const origin = cellOrigin(cave, room);
   const center = cellCenter(cave, room);
   const hasDraft = senses.includes('draft');
@@ -175,91 +198,175 @@ function Chamber({ cave, config, room, isVisited, senses, hazard }: ChamberProps
 
   return (
     <g className={classes}>
-      {hasDraft && <title>{senseLabel('draft', config)}</title>}
+      {hasDraft && <title>{senseLegend.draft(config)}</title>}
       {exitsOf(cave, room).map((direction) => (
         <Doorway key={direction} origin={origin} direction={direction} />
       ))}
       <circle className="chamber-floor" cx={center.x} cy={center.y} r={CHAMBER_RADIUS} />
       {hasStench && (
-        <circle className="stench" cx={center.x} cy={center.y} r={STENCH_RADIUS}>
-          <title>{senseLabel('stench', config)}</title>
+        <circle
+          className="stench"
+          cx={center.x}
+          cy={center.y}
+          r={STENCH_RADIUS * (theme.graphics.creatureSenseScale ?? 1)}
+        >
+          <title>{senseLegend.stench(config)}</title>
         </circle>
       )}
-      {hazard && <HazardIcon hazard={hazard} center={center} />}
+      {hazard === 'pit' && theme.mapWalls?.pitRing ? (
+        <PitRing walls={theme.mapWalls} isVisited={isVisited} center={center} name={theme.text.hazardNames.pit} />
+      ) : (
+        hazard && <HazardIcon theme={theme} hazard={hazard} center={center} />
+      )}
     </g>
   );
 }
 
-function HazardIcon({ hazard, center }: { readonly hazard: HazardKind; readonly center: { x: number; y: number } }) {
-  const placeAt = (scale: number) => `translate(${center.x} ${center.y}) scale(${scale})`;
-  switch (hazard) {
-    case 'lurker':
-      return (
-        <g transform={placeAt(LURKER_SCALE)}>
-          <title>{HAZARD_NAMES.lurker}</title>
-          <LurkerIcon className="lurker-icon" />
-        </g>
-      );
-    case 'swarm':
-      return (
-        <g transform={placeAt(MOTH_SCALE)}>
-          <title>{HAZARD_NAMES.swarm}</title>
-          <MothIcon className="moth-icon" />
-        </g>
-      );
-    case 'chasm':
-      return (
-        <g className="chasm-pit">
-          <title>{HAZARD_NAMES.chasm}</title>
-          <circle cx={center.x} cy={center.y} r={CHASM_PIT_RADIUS} fill={`url(#${CHASM_TEXTURE_ID})`} />
-          <circle cx={center.x} cy={center.y} r={CHASM_PIT_RADIUS} fill={`url(#${CHASM_DEPTH_ID})`} />
-        </g>
-      );
-  }
+interface PitRingProps {
+  readonly walls: MapWalls;
+  readonly isVisited: boolean;
+  readonly center: { readonly x: number; readonly y: number };
+  readonly name: string;
 }
 
-const CHASM_TEXTURE_ID = 'chasm-texture';
-const CHASM_DEPTH_ID = 'chasm-depth';
-
-/** Shared paint for chasm pits: a speckled rock texture, darkened towards the middle. */
-function ChasmPaint() {
+/** A pit, for themes that mark one with a ring just inside its chamber's wall, in the wall's colour. */
+function PitRing({ walls, isVisited, center, name }: PitRingProps) {
+  const color = walls.pitSenseColor ?? (isVisited ? walls.color : walls.revealedColor);
+  const radius = CHAMBER_RADIUS - PIT_RING_GAP - WALL_WIDTH / 2;
+  /** Each tooth sits on the ring's inner edge and points at the centre. */
+  const base = radius - WALL_WIDTH / 2 + 1;
+  const tip = base - PIT_TOOTH_LENGTH;
+  const halfWidth = PIT_TOOTH_WIDTH / 2;
+  const tooth = `M${-halfWidth},${-base} L${halfWidth},${-base} L0,${-tip} Z`;
   return (
-    <defs>
-      <pattern id={CHASM_TEXTURE_ID} width={9} height={9} patternUnits="userSpaceOnUse">
-        <rect className="chasm-texture-base" width={9} height={9} />
-        <circle className="chasm-texture-dark" cx={2} cy={2} r={1.6} />
-        <circle className="chasm-texture-dark" cx={6.5} cy={6} r={1.2} />
-        <circle className="chasm-texture-light" cx={6.5} cy={1.5} r={0.7} />
-        <circle className="chasm-texture-light" cx={2} cy={7} r={0.6} />
-      </pattern>
-      <radialGradient id={CHASM_DEPTH_ID}>
-        <stop offset="0%" stopColor="#000" stopOpacity={0.45} />
-        <stop offset="70%" stopColor="#000" stopOpacity={0.1} />
-        <stop offset="100%" stopColor="#000" stopOpacity={0} />
-      </radialGradient>
-    </defs>
+    <g className="pit-ring" transform={`translate(${center.x} ${center.y})`}>
+      <title>{name}</title>
+      <circle r={radius} fill="none" stroke={color} strokeWidth={WALL_WIDTH} />
+      {[0, 90, 180, 270].map((angle) => (
+        <path key={angle} d={tooth} fill={color} transform={`rotate(${angle})`} />
+      ))}
+    </g>
   );
 }
 
+interface HazardIconProps {
+  readonly theme: Theme;
+  readonly hazard: HazardKind;
+  readonly center: { readonly x: number; readonly y: number };
+}
+
+/** The theme's drawing of a hazard, centred in its chamber, named in a tooltip. */
+function HazardIcon({ theme, hazard, center }: HazardIconProps) {
+  const { Creature, Swarm, Pit } = theme.graphics;
+  const placeAt = (scale = 1) => `translate(${center.x} ${center.y}) scale(${scale})`;
+  const drawings: Record<HazardKind, { readonly scale?: number; readonly drawing: ReactElement } | null> = {
+    creature: { scale: CREATURE_SCALE, drawing: <Creature /> },
+    swarm: { scale: SWARM_SCALE, drawing: <Swarm /> },
+    pit: Pit ? { drawing: <Pit radius={PIT_RADIUS} /> } : null,
+  };
+  if (!drawings[hazard]) return null;
+  const { scale, drawing } = drawings[hazard];
+  return (
+    <g transform={placeAt(scale)}>
+      <title>{theme.text.hazardNames[hazard]}</title>
+      {drawing}
+    </g>
+  );
+}
+
+interface DoorwayProps {
+  readonly origin: { x: number; y: number };
+  readonly direction: Direction;
+  /** Added to each side of the opening, to draw the wall around it. */
+  readonly widen?: number;
+  readonly className?: string;
+  readonly fill?: string;
+}
+
 /** The opening from a chamber's wall out to the edge of its cell. */
-function Doorway({ origin, direction }: { readonly origin: { x: number; y: number }; readonly direction: Direction }) {
-  const halfWidth = PASSAGE_WIDTH / 2;
+function Doorway({ origin, direction, widen = 0, className = 'doorway', fill }: DoorwayProps) {
+  const halfWidth = PASSAGE_WIDTH / 2 + widen;
+  const breadth = halfWidth * 2;
   const depth = HALF - CHAMBER_RADIUS + 2;
   const placements: Record<Direction, { x: number; y: number; width: number; height: number }> = {
-    north: { x: HALF - halfWidth, y: 0, width: PASSAGE_WIDTH, height: depth },
-    south: { x: HALF - halfWidth, y: CELL - depth, width: PASSAGE_WIDTH, height: depth },
-    west: { x: 0, y: HALF - halfWidth, width: depth, height: PASSAGE_WIDTH },
-    east: { x: CELL - depth, y: HALF - halfWidth, width: depth, height: PASSAGE_WIDTH },
+    north: { x: HALF - halfWidth, y: 0, width: breadth, height: depth },
+    south: { x: HALF - halfWidth, y: CELL - depth, width: breadth, height: depth },
+    west: { x: 0, y: HALF - halfWidth, width: depth, height: breadth },
+    east: { x: CELL - depth, y: HALF - halfWidth, width: depth, height: breadth },
   };
   const { x, y, width, height } = placements[direction];
-  return <rect className="doorway" x={origin.x + x} y={origin.y + y} width={width} height={height} />;
+  return <rect className={className} x={origin.x + x} y={origin.y + y} width={width} height={height} fill={fill} />;
+}
+
+interface CaveWallsProps {
+  readonly cave: Cave;
+  readonly walls: MapWalls;
+  readonly passages: readonly Passage[];
+  readonly isWalked: (passage: Passage) => boolean;
+  readonly chambers: readonly RoomId[];
+  readonly isVisited: (room: RoomId) => boolean;
+  /** Chambers whose floor is tinted `pitSense`, to wall in the theme's `pitSenseColor`. */
+  readonly isPitSensed: (room: RoomId) => boolean;
+}
+
+/**
+ * For themes that outline the cave: every chamber and passage drawn a little wider in the
+ * wall colour, underneath the floors, so a rim of wall is left showing around their edges.
+ */
+function CaveWalls({ cave, walls, passages, isWalked, chambers, isVisited, isPitSensed }: CaveWallsProps) {
+  const wallWidth = PASSAGE_WIDTH + WALL_WIDTH * 2;
+  const colorOf = (isSeen: boolean) => (isSeen ? walls.color : walls.revealedColor);
+  return (
+    <g className="cave-walls" aria-hidden="true">
+      {passages.map((passage) =>
+        passage.kind === 'bend' ? (
+          <path
+            key={`bend-wall-${passage.id}`}
+            className="wall"
+            d={passage.turns.map(({ cell, sides }) => bendArc(cave, cell, sides[0], sides[1])).join('')}
+            stroke={colorOf(isWalked(passage))}
+            strokeWidth={wallWidth}
+          />
+        ) : null,
+      )}
+      <WrapStubs cave={cave} passages={passages} wallColor={walls.revealedColor} />
+      {chambers.map((room) => {
+        const fill = (isPitSensed(room) && walls.pitSenseColor) || colorOf(isVisited(room));
+        const center = cellCenter(cave, room);
+        return (
+          <g key={`chamber-wall-${room}`}>
+            {exitsOf(cave, room).map((direction) => (
+              <Doorway
+                key={direction}
+                origin={cellOrigin(cave, room)}
+                direction={direction}
+                widen={WALL_WIDTH}
+                className="wall"
+                fill={fill}
+              />
+            ))}
+            <circle className="wall" cx={center.x} cy={center.y} r={CHAMBER_RADIUS + WALL_WIDTH} fill={fill} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+interface WrapStubsProps {
+  readonly cave: Cave;
+  readonly passages: readonly Passage[];
+  /** Draws the stubs' walls instead of their floors. */
+  readonly wallColor?: string;
+  /** Floors drawn over walls are left opaque, so the walls show only at their edges. */
+  readonly isOutlined?: boolean;
 }
 
 /**
  * Where a visible passage runs off one edge of the map and re-enters at the opposite
  * edge, short stubs poke out of both edges to show that the cave wraps around.
  */
-function WrapStubs({ cave, passages }: { readonly cave: Cave; readonly passages: readonly Passage[] }) {
+function WrapStubs({ cave, passages, wallColor, isOutlined = false }: WrapStubsProps) {
   const stubs = passages
     .flatMap(steps)
     .filter(({ cell, side }) => crossesEdge(cave, cell, side))
@@ -270,19 +377,20 @@ function WrapStubs({ cave, passages }: { readonly cave: Cave; readonly passages:
   const uniqueStubs = new Map(stubs.map((stub) => [`${stub.cell}-${stub.side}`, stub]));
 
   return (
-    <g className="wrap-stubs" aria-hidden="true">
+    <g className={`wrap-stubs ${isOutlined ? 'wrap-stubs--outlined' : ''}`} aria-hidden="true">
       {[...uniqueStubs].map(([key, { cell, side }]) => {
         const edge = edgeMidpoint(cave, cell, side);
         const offset = OFFSETS[side];
         return (
           <line
             key={key}
-            className="wrap-stub"
+            className={wallColor ? 'wall' : 'wrap-stub'}
             x1={edge.x}
             y1={edge.y}
             x2={edge.x + offset.column * WRAP_STUB_LENGTH}
             y2={edge.y + offset.row * WRAP_STUB_LENGTH}
-            strokeWidth={PASSAGE_WIDTH}
+            stroke={wallColor}
+            strokeWidth={wallColor ? PASSAGE_WIDTH + WALL_WIDTH * 2 : PASSAGE_WIDTH}
           />
         );
       })}
@@ -344,8 +452,8 @@ function TargetCell({ cave, cell, isAiming, onClick }: TargetCellProps) {
 
 function hazardIn(game: GameState, room: RoomId): HazardKind | null {
   const { lurker, chasms, swarms } = game.hazards;
-  if (lurker === room) return 'lurker';
-  if (chasms.includes(room)) return 'chasm';
+  if (lurker === room) return 'creature';
+  if (chasms.includes(room)) return 'pit';
   if (swarms.some((swarm) => swarm.room === room)) return 'swarm';
   return null;
 }
