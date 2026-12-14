@@ -8,6 +8,7 @@ export const wumpus: Theme = {
   id: 'wumpus',
   secretHash: 'wumpus',
   iconHref: './wumpus-icon.svg',
+  iconPngHref: './wumpus-icon.png',
   colorScheme: 'light',
 
   colors: {

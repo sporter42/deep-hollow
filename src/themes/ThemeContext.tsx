@@ -81,7 +81,8 @@ function applyToPage(theme: Theme): void {
   root.style.colorScheme = theme.colorScheme;
   document.title = theme.text.name;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.bg);
-  document.querySelector('link[rel="icon"]')?.setAttribute('href', theme.iconHref);
+  document.querySelector('link[rel="icon"][type="image/svg+xml"]')?.setAttribute('href', theme.iconHref);
+  document.querySelector('link[rel="icon"][type="image/png"]')?.setAttribute('href', theme.iconPngHref);
 }
 
 /** `bgGlow` → `--color-bg-glow`. */
