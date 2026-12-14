@@ -225,6 +225,9 @@ kbd {
 .bend--walked { stroke: var(--color-floor); }
 .bend--revealed { stroke: var(--color-floor-dim); }
 .wrap-stub { stroke: var(--color-floor-dim); stroke-linecap: butt; opacity: 0.8; }
+.wrap-stubs--outlined .wrap-stub { opacity: 1; }
+.wall { stroke-linecap: butt; }
+path.wall { fill: none; }
 
 .chamber--visited .chamber-floor, .chamber--visited .doorway { fill: var(--color-floor); }
 .chamber--revealed .chamber-floor, .chamber--revealed .doorway { fill: var(--color-floor-dim); }

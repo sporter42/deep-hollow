@@ -15,6 +15,12 @@ export interface Theme {
   /** Whether the theme is light or dark, so the browser's own controls and scrollbars match. */
   readonly colorScheme: 'light' | 'dark';
   readonly colors: ThemeColors;
+  /**
+   * Without this, the map is solid `rock` with the chambers and passages cut out of it in
+   * `floor`. With it, each chamber and passage is also outlined by a wall, so a theme can
+   * set `rock` and `floor` to the same colour and draw the cave in outline.
+   */
+  readonly mapWalls?: MapWalls;
   readonly graphics: ThemeGraphics;
   readonly text: ThemeText;
 }
@@ -55,6 +61,13 @@ export interface ThemeColors {
   readonly floorDim: string;
   /** The dots marking cells not yet explored. */
   readonly unexplored: string;
+}
+
+export interface MapWalls {
+  /** Walls of the chambers and passages the player has walked. */
+  readonly color: string;
+  /** Walls of those revealed only when the game is over. */
+  readonly revealedColor: string;
 }
 
 /**

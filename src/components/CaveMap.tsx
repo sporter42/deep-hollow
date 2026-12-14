@@ -29,7 +29,7 @@ import {
   HALF,
   PASSAGE_WIDTH,
 } from './caveGeometry';
-import { useTheme, type Theme } from '../themes';
+import { useTheme, type MapWalls, type Theme } from '../themes';
 import { PersonFigure } from './PersonFigure';
 import { hasDisturbedSwarm } from './swarms';
 
@@ -43,6 +43,8 @@ const STENCH_RADIUS = 27;
 const PIT_RADIUS = 24;
 const SWARM_SCALE = 0.65;
 const CREATURE_SCALE = 1.12;
+/** How thick a theme's walls are drawn, on each side of a chamber or passage. */
+const WALL_WIDTH = 4;
 
 type HazardKind = 'creature' | 'pit' | 'swarm';
 
@@ -99,6 +101,16 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
       {hiddenCells.map((cell) => (
         <UnexploredMarker key={`hidden-${cell}`} cave={cave} cell={cell} />
       ))}
+      {theme.mapWalls && (
+        <CaveWalls
+          cave={cave}
+          walls={theme.mapWalls}
+          passages={visiblePassages}
+          isWalked={isWalked}
+          chambers={visibleChambers}
+          isVisited={isVisited}
+        />
+      )}
       {visiblePassages.map((passage) =>
         passage.kind === 'bend' ? (
           <path
@@ -109,7 +121,7 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
           />
         ) : null,
       )}
-      <WrapStubs cave={cave} passages={visiblePassages} />
+      <WrapStubs cave={cave} passages={visiblePassages} isOutlined={Boolean(theme.mapWalls)} />
       {visibleChambers.map((room) => (
         <Chamber
           key={`chamber-${room}`}
@@ -216,25 +228,97 @@ function HazardIcon({ theme, hazard, center }: HazardIconProps) {
   );
 }
 
+interface DoorwayProps {
+  readonly origin: { x: number; y: number };
+  readonly direction: Direction;
+  /** Added to each side of the opening, to draw the wall around it. */
+  readonly widen?: number;
+  readonly className?: string;
+  readonly fill?: string;
+}
+
 /** The opening from a chamber's wall out to the edge of its cell. */
-function Doorway({ origin, direction }: { readonly origin: { x: number; y: number }; readonly direction: Direction }) {
-  const halfWidth = PASSAGE_WIDTH / 2;
+function Doorway({ origin, direction, widen = 0, className = 'doorway', fill }: DoorwayProps) {
+  const halfWidth = PASSAGE_WIDTH / 2 + widen;
+  const breadth = halfWidth * 2;
   const depth = HALF - CHAMBER_RADIUS + 2;
   const placements: Record<Direction, { x: number; y: number; width: number; height: number }> = {
-    north: { x: HALF - halfWidth, y: 0, width: PASSAGE_WIDTH, height: depth },
-    south: { x: HALF - halfWidth, y: CELL - depth, width: PASSAGE_WIDTH, height: depth },
-    west: { x: 0, y: HALF - halfWidth, width: depth, height: PASSAGE_WIDTH },
-    east: { x: CELL - depth, y: HALF - halfWidth, width: depth, height: PASSAGE_WIDTH },
+    north: { x: HALF - halfWidth, y: 0, width: breadth, height: depth },
+    south: { x: HALF - halfWidth, y: CELL - depth, width: breadth, height: depth },
+    west: { x: 0, y: HALF - halfWidth, width: depth, height: breadth },
+    east: { x: CELL - depth, y: HALF - halfWidth, width: depth, height: breadth },
   };
   const { x, y, width, height } = placements[direction];
-  return <rect className="doorway" x={origin.x + x} y={origin.y + y} width={width} height={height} />;
+  return <rect className={className} x={origin.x + x} y={origin.y + y} width={width} height={height} fill={fill} />;
+}
+
+interface CaveWallsProps {
+  readonly cave: Cave;
+  readonly walls: MapWalls;
+  readonly passages: readonly Passage[];
+  readonly isWalked: (passage: Passage) => boolean;
+  readonly chambers: readonly RoomId[];
+  readonly isVisited: (room: RoomId) => boolean;
+}
+
+/**
+ * For themes that outline the cave: every chamber and passage drawn a little wider in the
+ * wall colour, underneath the floors, so a rim of wall is left showing around their edges.
+ */
+function CaveWalls({ cave, walls, passages, isWalked, chambers, isVisited }: CaveWallsProps) {
+  const wallWidth = PASSAGE_WIDTH + WALL_WIDTH * 2;
+  const colorOf = (isSeen: boolean) => (isSeen ? walls.color : walls.revealedColor);
+  return (
+    <g className="cave-walls" aria-hidden="true">
+      {passages.map((passage) =>
+        passage.kind === 'bend' ? (
+          <path
+            key={`bend-wall-${passage.id}`}
+            className="wall"
+            d={passage.turns.map(({ cell, sides }) => bendArc(cave, cell, sides[0], sides[1])).join('')}
+            stroke={colorOf(isWalked(passage))}
+            strokeWidth={wallWidth}
+          />
+        ) : null,
+      )}
+      <WrapStubs cave={cave} passages={passages} wallColor={walls.revealedColor} />
+      {chambers.map((room) => {
+        const fill = colorOf(isVisited(room));
+        const center = cellCenter(cave, room);
+        return (
+          <g key={`chamber-wall-${room}`}>
+            {exitsOf(cave, room).map((direction) => (
+              <Doorway
+                key={direction}
+                origin={cellOrigin(cave, room)}
+                direction={direction}
+                widen={WALL_WIDTH}
+                className="wall"
+                fill={fill}
+              />
+            ))}
+            <circle className="wall" cx={center.x} cy={center.y} r={CHAMBER_RADIUS + WALL_WIDTH} fill={fill} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+interface WrapStubsProps {
+  readonly cave: Cave;
+  readonly passages: readonly Passage[];
+  /** Draws the stubs' walls instead of their floors. */
+  readonly wallColor?: string;
+  /** Floors drawn over walls are left opaque, so the walls show only at their edges. */
+  readonly isOutlined?: boolean;
 }
 
 /**
  * Where a visible passage runs off one edge of the map and re-enters at the opposite
  * edge, short stubs poke out of both edges to show that the cave wraps around.
  */
-function WrapStubs({ cave, passages }: { readonly cave: Cave; readonly passages: readonly Passage[] }) {
+function WrapStubs({ cave, passages, wallColor, isOutlined = false }: WrapStubsProps) {
   const stubs = passages
     .flatMap(steps)
     .filter(({ cell, side }) => crossesEdge(cave, cell, side))
@@ -245,19 +329,20 @@ function WrapStubs({ cave, passages }: { readonly cave: Cave; readonly passages:
   const uniqueStubs = new Map(stubs.map((stub) => [`${stub.cell}-${stub.side}`, stub]));
 
   return (
-    <g className="wrap-stubs" aria-hidden="true">
+    <g className={`wrap-stubs ${isOutlined ? 'wrap-stubs--outlined' : ''}`} aria-hidden="true">
       {[...uniqueStubs].map(([key, { cell, side }]) => {
         const edge = edgeMidpoint(cave, cell, side);
         const offset = OFFSETS[side];
         return (
           <line
             key={key}
-            className="wrap-stub"
+            className={wallColor ? 'wall' : 'wrap-stub'}
             x1={edge.x}
             y1={edge.y}
             x2={edge.x + offset.column * WRAP_STUB_LENGTH}
             y2={edge.y + offset.row * WRAP_STUB_LENGTH}
-            strokeWidth={PASSAGE_WIDTH}
+            stroke={wallColor}
+            strokeWidth={wallColor ? PASSAGE_WIDTH + WALL_WIDTH * 2 : PASSAGE_WIDTH}
           />
         );
       })}

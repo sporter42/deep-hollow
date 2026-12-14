@@ -4,7 +4,7 @@ import { GnawerIcon } from './GnawerIcon';
 import { Sinkhole, SinkholeDefs } from './Sinkhole';
 import { SwallowIcon } from './SwallowIcon';
 
-/** A bright, retro theme: blue earth, white tunnels, and the pixel-art Gnawer. */
+/** A bright, retro theme: white tunnels outlined in blue, and the pixel-art Gnawer. */
 export const burrow: Theme = {
   id: 'burrow',
   secretHash: 'burrow',
@@ -33,11 +33,13 @@ export const burrow: Theme = {
     creatureSense: '#f08a24',
     pitSense: '#d8b679',
     swarm: '#6b45b8',
-    rock: '#2449c4',
+    rock: '#ffffff',
     floor: '#ffffff',
-    floorDim: '#9db1ea',
+    floorDim: '#ffffff',
     unexplored: '#6d89de',
   },
+
+  mapWalls: { color: '#2449c4', revealedColor: '#9db1ea' },
 
   graphics: {
     Creature: GnawerIcon,
