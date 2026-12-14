@@ -39,7 +39,7 @@ export const burrow: Theme = {
     unexplored: '#6d89de',
   },
 
-  mapWalls: { color: '#2449c4', revealedColor: '#9db1ea' },
+  mapWalls: { color: '#2449c4', revealedColor: '#9db1ea', pitSenseColor: '#2e9e3f' },
 
   graphics: {
     Creature: GnawerIcon,

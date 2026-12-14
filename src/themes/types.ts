@@ -68,6 +68,8 @@ export interface MapWalls {
   readonly color: string;
   /** Walls of those revealed only when the game is over. */
   readonly revealedColor: string;
+  /** Walls of chambers tinted `pitSense`: next to a pit, or a pit itself. Defaults to the walls' usual colour. */
+  readonly pitSenseColor?: string;
 }
 
 /**

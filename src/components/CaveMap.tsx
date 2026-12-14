@@ -75,6 +75,9 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
   const isWalked = (passage: Passage) => game.traversedPassages.includes(passage.id);
   const visiblePassages = cave.passages.filter((passage) => isOver || isWalked(passage));
   const visibleChambers = cellIds(cave).filter((cell) => isChamber(cave, cell) && (isOver || isVisited(cell)));
+  /** During play, only a disturbed swarm shows; afterwards, every hazard. */
+  const hazardAt = (room: RoomId): HazardKind | null =>
+    isOver ? hazardIn(game, room) : hasDisturbedSwarm(game, room) ? 'swarm' : null;
   const hiddenCells = cellIds(cave).filter((cell) => !isOver && !(isChamber(cave, cell) && isVisited(cell)));
 
   return (
@@ -109,6 +112,7 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
           isWalked={isWalked}
           chambers={visibleChambers}
           isVisited={isVisited}
+          isPitSensed={(room) => sensesAt(room).includes('draft') || hazardAt(room) === 'pit'}
         />
       )}
       {visiblePassages.map((passage) =>
@@ -131,7 +135,7 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
           room={room}
           isVisited={isVisited(room)}
           senses={sensesAt(room)}
-          hazard={isOver ? hazardIn(game, room) : hasDisturbedSwarm(game, room) ? 'swarm' : null}
+          hazard={hazardAt(room)}
         />
       ))}
       <PlayerToken cave={cave} room={game.player} isDead={game.status === 'lost'} />
@@ -259,13 +263,15 @@ interface CaveWallsProps {
   readonly isWalked: (passage: Passage) => boolean;
   readonly chambers: readonly RoomId[];
   readonly isVisited: (room: RoomId) => boolean;
+  /** Chambers whose floor is tinted `pitSense`, to wall in the theme's `pitSenseColor`. */
+  readonly isPitSensed: (room: RoomId) => boolean;
 }
 
 /**
  * For themes that outline the cave: every chamber and passage drawn a little wider in the
  * wall colour, underneath the floors, so a rim of wall is left showing around their edges.
  */
-function CaveWalls({ cave, walls, passages, isWalked, chambers, isVisited }: CaveWallsProps) {
+function CaveWalls({ cave, walls, passages, isWalked, chambers, isVisited, isPitSensed }: CaveWallsProps) {
   const wallWidth = PASSAGE_WIDTH + WALL_WIDTH * 2;
   const colorOf = (isSeen: boolean) => (isSeen ? walls.color : walls.revealedColor);
   return (
@@ -283,7 +289,7 @@ function CaveWalls({ cave, walls, passages, isWalked, chambers, isVisited }: Cav
       )}
       <WrapStubs cave={cave} passages={passages} wallColor={walls.revealedColor} />
       {chambers.map((room) => {
-        const fill = colorOf(isVisited(room));
+        const fill = (isPitSensed(room) && walls.pitSenseColor) || colorOf(isVisited(room));
         const center = cellCenter(cave, room);
         return (
           <g key={`chamber-wall-${room}`}>
