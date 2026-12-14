@@ -17,12 +17,15 @@ export interface GameConfig {
   readonly stenchRange: number;
   /** Only deal games that can be won without guessing (see `canWinWithoutGuessing`). */
   readonly isWinnableWithoutGuessing?: boolean;
+  /** Start the player in an ordinary chamber: no swarm, and nothing to smell or feel. */
+  readonly startsQuiet?: boolean;
 }
 
 export interface DifficultyPreset {
   readonly label: string;
   readonly swarmCount: number;
   readonly isWinnableWithoutGuessing: boolean;
+  readonly startsQuiet: boolean;
 }
 
 export const DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
@@ -32,20 +35,23 @@ export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyPreset>> = {
     label: 'Easy',
     swarmCount: 1,
     isWinnableWithoutGuessing: true,
+    startsQuiet: true,
   },
   medium: {
     label: 'Medium',
     swarmCount: 3,
     isWinnableWithoutGuessing: false,
+    startsQuiet: true,
   },
   hard: {
     label: 'Hard',
     swarmCount: 5,
     isWinnableWithoutGuessing: false,
+    startsQuiet: false,
   },
 };
 
-const BASE_CONFIG: Omit<GameConfig, 'swarmCount' | 'isWinnableWithoutGuessing'> = {
+const BASE_CONFIG: Omit<GameConfig, 'swarmCount' | 'isWinnableWithoutGuessing' | 'startsQuiet'> = {
   columns: 10,
   rows: 8,
   passageCellRatio: 0.55,
@@ -56,8 +62,8 @@ const BASE_CONFIG: Omit<GameConfig, 'swarmCount' | 'isWinnableWithoutGuessing'> 
 };
 
 export function configFor(difficulty: Difficulty): GameConfig {
-  const { swarmCount, isWinnableWithoutGuessing } = DIFFICULTIES[difficulty];
-  return { ...BASE_CONFIG, swarmCount, isWinnableWithoutGuessing };
+  const { swarmCount, isWinnableWithoutGuessing, startsQuiet } = DIFFICULTIES[difficulty];
+  return { ...BASE_CONFIG, swarmCount, isWinnableWithoutGuessing, startsQuiet };
 }
 
 export const DEFAULT_CONFIG: GameConfig = configFor('medium');

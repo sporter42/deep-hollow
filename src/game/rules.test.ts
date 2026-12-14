@@ -38,6 +38,20 @@ describe('createGame', () => {
     }
   });
 
+  it.each(['easy', 'medium'] as const)('starts %s games in an ordinary chamber, with nothing to sense', (difficulty) => {
+    const rng = createSeededRng(21);
+    for (let game = 0; game < 25; game++) {
+      const { player, discoveries } = createGame(rng, configFor(difficulty));
+      expect(discoveries[player]).toEqual([]);
+    }
+  }, 30_000);
+
+  it('may start hard games next to danger', () => {
+    const rng = createSeededRng(21);
+    const starts = Array.from({ length: 40 }, () => createGame(rng, configFor('hard')));
+    expect(starts.some(({ player, discoveries }) => (discoveries[player]?.length ?? 0) > 0)).toBe(true);
+  }, 30_000);
+
   it('starts the player alive in a hazard-free chamber with one arrow and nothing traversed', () => {
     for (let seed = 0; seed < 50; seed++) {
       const game = createGame(createSeededRng(seed));
