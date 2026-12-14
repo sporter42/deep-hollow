@@ -143,7 +143,12 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
           hazard={hazardAt(room)}
         />
       ))}
-      <PlayerToken cave={cave} room={game.player} isDead={game.status === 'lost'} />
+      <PlayerToken
+        cave={cave}
+        room={game.player}
+        isDead={game.status === 'lost'}
+        isAtCreatureFeet={game.status === 'lost' && game.player === game.hazards.lurker}
+      />
       {cellIds(cave)
         .filter(isTargetable)
         .map((cell) => (
@@ -410,16 +415,32 @@ function UnexploredMarker({ cave, cell }: { readonly cave: Cave; readonly cell: 
   return <circle className="unexplored" cx={center.x} cy={center.y} r={3} />;
 }
 
-function PlayerToken({ cave, room, isDead }: { readonly cave: Cave; readonly room: RoomId; readonly isDead: boolean }) {
+/** Where a player caught by the creature lies: this far below the chamber's centre, at this size, to fit under its drawing. */
+const CREATURE_FEET = { offset: 24, scale: 0.8 };
+
+interface PlayerTokenProps {
+  readonly cave: Cave;
+  readonly room: RoomId;
+  readonly isDead: boolean;
+  /** Caught in the creature's own chamber, so they lie below its drawing rather than over it. */
+  readonly isAtCreatureFeet: boolean;
+}
+
+function PlayerToken({ cave, room, isDead, isAtCreatureFeet }: PlayerTokenProps) {
   const center = cellCenter(cave, room);
+  const y = center.y + (isAtCreatureFeet ? CREATURE_FEET.offset : 0);
+  const scale = isAtCreatureFeet ? CREATURE_FEET.scale : 1;
   return (
     <g
       className={`player-token ${isDead ? 'player-token--dead' : ''}`}
-      transform={`translate(${center.x} ${center.y})`}
+      transform={`translate(${center.x} ${y})`}
       aria-label="You"
     >
       <circle className="player-glow" r={28} />
-      <PersonFigure className="player-figure" />
+      {/* A fallen player lies on their side, head to the right. */}
+      <g transform={isDead ? `scale(${scale}) rotate(90)` : undefined}>
+        <PersonFigure className="player-figure" />
+      </g>
     </g>
   );
 }
