@@ -37,6 +37,8 @@ export interface ThemeColors {
   readonly title?: string;
   readonly muted: string;
   readonly accent: string;
+  /** The player's figure on the map and in the compass, and its glow. Defaults to `accent`. */
+  readonly person?: string;
   readonly accentHover: string;
   /** Text drawn on the accent colour, as in primary buttons. */
   readonly onAccent: string;

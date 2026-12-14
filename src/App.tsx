@@ -34,7 +34,12 @@ export function App() {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>{theme.text.name}</h1>
+          <h1>
+            <svg className="title-icon" viewBox="-22 -22 44 44" aria-hidden="true">
+              <theme.graphics.Creature />
+            </svg>
+            {theme.text.name}
+          </h1>
           <p className="tagline">
             {theme.text.tagline[0]} <span className="tagline-break">{theme.text.tagline[1]}</span>
           </p>

@@ -65,7 +65,8 @@ kbd {
     max(1rem, env(safe-area-inset-left));
 }
 .app-header { display: flex; justify-content: space-between; align-items: center; }
-.app-header h1 { font-size: 1.5rem; letter-spacing: 0.04em; color: var(--color-title, var(--color-accent)); }
+.app-header h1 { font-size: 1.5rem; letter-spacing: 0.04em; color: var(--color-title, var(--color-accent)); display: flex; align-items: center; gap: 0.4em; }
+.title-icon { width: 1.3em; height: 1.3em; flex: none; }
 .tagline { color: var(--color-muted); font-size: 0.85rem; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--sidebar-width); gap: 0.75rem; min-height: 0; }
@@ -112,7 +113,7 @@ kbd {
 .compass-west { grid-area: w; }
 .compass-east { grid-area: e; }
 .compass-south { grid-area: s; }
-.compass-center { grid-area: c; place-self: center; height: 2.6rem; width: auto; fill: var(--color-accent); }
+.compass-center { grid-area: c; place-self: center; height: 2.6rem; width: auto; fill: var(--color-person, var(--color-accent)); }
 .compass--aim button:not(:disabled) { border-color: var(--color-danger); }
 .compass--aim .compass-center { fill: var(--color-danger); }
 
@@ -240,9 +241,8 @@ path.wall { fill: none; }
 /* Outlined maps already ring every chamber with its wall. */
 .cave-map--outlined .chamber-floor { stroke: none; }
 
-.player-figure { fill: var(--color-accent); stroke: var(--color-on-accent); stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
-.player-glow { fill: var(--color-accent); opacity: 0.25; animation: pulse 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.player-token--dead .player-figure { fill: #666; stroke: var(--color-danger); }
+.player-figure { fill: var(--color-person, var(--color-accent)); stroke: var(--color-on-accent); stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
+.player-glow { fill: var(--color-person, var(--color-accent)); opacity: 0.25; animation: pulse 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .player-token--dead .player-glow { display: none; }
 @keyframes pulse { 50% { transform: scale(1.35); opacity: 0.08; } }
 
