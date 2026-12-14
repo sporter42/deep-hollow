@@ -14,7 +14,7 @@ interface HowToPlayProps {
 /** The rules, in the theme's words. Only the controls (keys or taps) are described here. */
 export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps) {
   const { ref } = useModalDialog(isOpen);
-  const { text, graphics } = useTheme().theme;
+  const { text, graphics, mapWalls } = useTheme().theme;
   const { help, weapon, hazardNames } = text;
 
   /** Escape, the close button and a click on the backdrop all close the dialog. */
@@ -22,6 +22,13 @@ export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps)
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
     if (event.target === event.currentTarget) onClose();
   };
+
+  /** On an outlined map the draft shows in a chamber's wall colour, so the swatch is outlined too. */
+  const draftWall = mapWalls && (mapWalls.pitSenseColor ?? mapWalls.color);
+  const swatchStyle = (sense: Sense) => ({
+    background: SENSE_COLORS[sense],
+    ...(sense === 'draft' && draftWall ? { border: `2px solid ${draftWall}`, boxSizing: 'border-box' as const } : {}),
+  });
 
   const swarmIcon = (
     <svg className="legend-icon" viewBox="-23 -16 46 32" role="img" aria-label={`with a ${hazardNames.swarm.toLowerCase()}`}>
@@ -61,7 +68,7 @@ export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps)
         <ul className="legend">
           {(Object.keys(SENSE_COLORS) as Sense[]).map((sense) => (
             <li key={sense}>
-              <span className={`legend-swatch legend-swatch--${sense}`} style={{ background: SENSE_COLORS[sense] }} />{' '}
+              <span className={`legend-swatch legend-swatch--${sense}`} style={swatchStyle(sense)} />{' '}
               {help.senseLegend[sense](config)}
             </li>
           ))}
