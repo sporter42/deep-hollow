@@ -121,7 +121,7 @@ export const wumpus: Theme = {
       prompt: '',
       backToGame: 'Back to the hunt',
       descriptions: {
-        easy: 'A roomy set of looping tunnels, so there is usually a way around danger.',
+        easy: 'A roomy set of looping tunnels, so there is usually a way around danger. Always winnable without guessing.',
         medium: 'Twisting tunnels with a few shortcuts.',
         hard: 'A cramped maze of dead ends, crowded with bats.',
       },

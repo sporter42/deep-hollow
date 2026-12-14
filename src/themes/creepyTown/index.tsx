@@ -120,7 +120,7 @@ export const creepyTown: Theme = {
       prompt: 'How haunted should the town be?',
       backToGame: 'Back to the hunt',
       descriptions: {
-        easy: 'A sprawl of looping lanes, so there is usually a way around danger.',
+        easy: 'A sprawl of looping lanes, so there is usually a way around danger. Always winnable without guessing.',
         medium: 'Crooked alleys with a few shortcuts.',
         hard: 'A maze of dead-end alleys, aflutter with bats.',
       },
