@@ -190,7 +190,7 @@ kbd {
 .legend-swatch { display: inline-block; width: 13px; height: 13px; margin-right: 0.25rem; vertical-align: middle; border-radius: 50%; }
 /* As on the map, the stench dot is smaller than a chamber (radius 27 to 35). */
 .legend-swatch--stench { width: 10px; height: 10px; margin: 0 calc(0.25rem + 1.5px) 0 1.5px; }
-.legend-icon { display: inline-block; height: 1.6em; width: auto; vertical-align: -0.45em; margin: 0 0.1em; overflow: visible; }
+.legend-icon { display: inline-block; height: 0.8em; width: auto; vertical-align: -0.05em; margin: 0 0.1em; overflow: visible; }
 
 /* ---------- Difficulty dialog ---------- */
 
