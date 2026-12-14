@@ -79,7 +79,7 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
 
   return (
     <svg
-      className="cave-map"
+      className={`cave-map ${theme.mapWalls ? 'cave-map--outlined' : ''}`}
       viewBox={`${-margin} ${-margin} ${width + margin * 2} ${height + margin * 2}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"

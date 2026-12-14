@@ -237,6 +237,8 @@ path.wall { fill: none; }
 
 .chamber--creature .chamber-floor { stroke: var(--color-creature); stroke-width: 3; }
 .chamber--swarm .chamber-floor { stroke: var(--color-swarm); stroke-width: 3; }
+/* Outlined maps already ring every chamber with its wall. */
+.cave-map--outlined .chamber-floor { stroke: none; }
 
 .player-figure { fill: var(--color-accent); stroke: var(--color-on-accent); stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
 .player-glow { fill: var(--color-accent); opacity: 0.25; animation: pulse 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
