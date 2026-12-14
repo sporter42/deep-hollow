@@ -28,7 +28,7 @@ export const MAX_BEND_TURNS = 4;
 
 export interface CaveShape {
   readonly passageCellRatio: number;
-  /** How readily a bend chains on through another passage cell; see `GameConfig`. */
+  /** How strongly short bends are preferred over long ones; see `GameConfig`. */
   readonly bendChainChance: number;
 }
 
@@ -169,7 +169,7 @@ function repairLayout(layout: CaveLayout, rng: Rng): CaveLayout | null {
     const chambers = roomIds(current);
     if (chambers.length <= PASSAGES_PER_CHAMBER) return null;
     const partners = new Map<RoomId, Set<RoomId>>(chambers.map((room) => [room, new Set()]));
-    for (const connection of allConnections(current, 1, rng)) {
+    for (const connection of allConnections(current)) {
       const [a, b] = connectionRooms(current, connection);
       partners.get(a)?.add(b);
       partners.get(b)?.add(a);
@@ -202,7 +202,7 @@ function chooseConnections(layout: CaveLayout, shape: CaveShape, rng: Rng): Conn
   const chambers = roomIds(layout);
   if (chambers.length < PASSAGES_PER_CHAMBER + 1 || (chambers.length * PASSAGES_PER_CHAMBER) % 2 !== 0) return null;
 
-  const candidates = shuffle(rng, allConnections(layout, shape.bendChainChance, rng)).map((connection) => ({
+  const candidates = preferringShortBends(allConnections(layout), shape.bendChainChance, rng).map((connection) => ({
     connection,
     rooms: connectionRooms(layout, connection),
     sides: connectionSides(layout, connection),
@@ -275,10 +275,27 @@ function isConnected(layout: CaveLayout, links: readonly (readonly [RoomId, Room
   return first !== undefined && rest.every((room) => joined.connected(room, first));
 }
 
-function allConnections(layout: CaveLayout, bendChainChance: number, rng: Rng): Connection[] {
-  const bends = allBends(layout)
-    .filter((turns) => chance(rng, bendChainChance ** (turns.length - 1)))
-    .map((turns): Connection => ({ kind: 'bend', bend: turns }));
+/**
+ * Puts the connections in a random order that favours short bends: the search tries
+ * connections in this order, so a bend of n turns comes up early only `bendChainChance`^(n-1)
+ * as often as a door or a single turn. Long bends stay available for when a chamber needs one.
+ * A `bendChainChance` of 0 leaves out bends of more than one turn altogether.
+ */
+function preferringShortBends(connections: readonly Connection[], bendChainChance: number, rng: Rng): Connection[] {
+  const weightOf = (connection: Connection) =>
+    connection.kind === 'door' ? 1 : bendChainChance ** (connection.bend.length - 1);
+  // A weighted shuffle: each draws a key of rng^(1/weight), and higher keys go first.
+  return connections
+    .map((connection) => ({ connection, weight: weightOf(connection) }))
+    .filter(({ weight }) => weight > 0)
+    .map(({ connection, weight }) => ({ connection, key: rng() ** (1 / weight) }))
+    .sort((a, b) => b.key - a.key)
+    .map(({ connection }) => connection);
+}
+
+/** Every door and bend that could be dug in `layout`, before any are chosen. */
+function allConnections(layout: CaveLayout): Connection[] {
+  const bends = allBends(layout).map((turns): Connection => ({ kind: 'bend', bend: turns }));
 
   const doors = roomIds(layout)
     .flatMap((room) => (['east', 'south'] as const).map((direction): Door => ({ room, direction })))

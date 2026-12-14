@@ -1,28 +1,36 @@
 import { generateCave, roomIds } from './cave';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { shuffle, type Rng } from './random';
-import type { GameState, RoomId } from './types';
+import type { Cave, GameState, RoomId } from './types';
 import { enterRoom } from './rules';
 import { senseSurroundings } from './senses';
 import { canWinWithoutGuessing } from './solver';
 
 /**
- * How many games to deal, at most, looking for one that meets the difficulty's promises.
- * About a third of easy games can be won without guessing, so this is never reached in practice.
+ * How many caves to build, at most, looking for a game that meets the difficulty's promises.
+ * Each cave gets several tries at placing the hazards first, so this is never reached in practice.
  */
-const MAX_DEALS = 200;
+const MAX_CAVES = 50;
+/**
+ * How many ways to place the hazards in one cave before building another. Placing them is
+ * far cheaper than building a cave, and it is usually where the hazards land, not the cave's
+ * shape, that decides whether a game can be won without guessing.
+ */
+const DEALS_PER_CAVE = 20;
 
 export function createGame(rng: Rng, config: GameConfig = DEFAULT_CONFIG): GameState {
-  for (let deal = 0; deal < MAX_DEALS; deal++) {
-    const game = dealGame(rng, config);
-    if (game && (!config.isWinnableWithoutGuessing || canWinWithoutGuessing(game))) return game;
+  for (let attempt = 0; attempt < MAX_CAVES; attempt++) {
+    const cave = generateCave(config, config, rng);
+    for (let deal = 0; deal < DEALS_PER_CAVE; deal++) {
+      const game = dealGame(cave, rng, config);
+      if (game && (!config.isWinnableWithoutGuessing || canWinWithoutGuessing(game))) return game;
+    }
   }
-  return dealGame(rng, { ...config, startsQuiet: false }) as GameState;
+  return dealGame(generateCave(config, config, rng), rng, { ...config, startsQuiet: false }) as GameState;
 }
 
-/** A new game, or null if the cave has no chamber to start in that suits `config`. */
-function dealGame(rng: Rng, config: GameConfig): GameState | null {
-  const cave = generateCave(config, config, rng);
+/** Places the hazards and the player in `cave`, or returns null if no chamber suits the player's start. */
+function dealGame(cave: Cave, rng: Rng, config: GameConfig): GameState | null {
   const [lurker, ...rest] = shuffle(rng, roomIds(cave)) as [RoomId, ...RoomId[]];
   const hazardCount = config.chasmCount + config.swarmCount;
   const chasms = rest.slice(0, config.chasmCount);

@@ -6,8 +6,9 @@ export interface GameConfig {
   /** Chance that any given cell holds passages rather than a chamber. */
   readonly passageCellRatio: number;
   /**
-   * How readily a bend carries on through another passage cell instead of ending in a
-   * chamber. Each extra turn is this much rarer again, so long passages stay occasional.
+   * How strongly the generator prefers short bends: each extra turn makes a bend this much
+   * less likely to be tried early, so long passages stay occasional but are there when a
+   * chamber needs one. 0 rules out bends of more than one turn.
    */
   readonly bendChainChance: number;
   readonly chasmCount: number;
