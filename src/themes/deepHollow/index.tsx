@@ -7,6 +7,7 @@ import { MothIcon } from './MothIcon';
 /** The original theme: a cave warren, the tentacled Lurker, chasms and moth swarms. */
 export const deepHollow: Theme = {
   id: 'deep-hollow',
+  secretHash: 'hollow',
   iconHref: './icon.svg',
 
   colors: {

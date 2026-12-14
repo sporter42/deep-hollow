@@ -24,6 +24,13 @@ describe('themes', () => {
     expect(THEMES).toContain(DEFAULT_THEME);
   });
 
+  it('have unique secret hashes that do not clash with other pages', () => {
+    const hashes = THEMES.map((theme) => theme.secretHash);
+    expect(new Set(hashes).size).toBe(hashes.length);
+    expect(hashes).not.toContain('sounds');
+    expect(hashes.every((hash) => /^[a-z0-9-]+$/.test(hash))).toBe(true);
+  });
+
   it('have unique names', () => {
     const names = THEMES.map((theme) => theme.text.name);
     expect(new Set(names).size).toBe(names.length);

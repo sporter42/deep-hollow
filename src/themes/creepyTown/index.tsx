@@ -7,6 +7,7 @@ import { SwampDefs, SwampPit } from './SwampPit';
 /** A fog-bound town of houses and alleys, a prowling Ghoul, swamps and bat colonies. */
 export const creepyTown: Theme = {
   id: 'creepy-town',
+  secretHash: 'creepy',
   iconHref: './creepy-town-icon.svg',
 
   colors: {

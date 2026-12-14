@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_THEME, THEMES } from './registry';
 import type { Theme, ThemeColors } from './types';
 
@@ -16,24 +16,48 @@ export function useTheme(): ThemeControls {
   return useContext(ThemeContext);
 }
 
-/** Holds the chosen theme and dresses the page in it: colours, tab title, tab icon. */
+/**
+ * Holds the chosen theme and dresses the page in it: colours, tab title, tab icon.
+ * Players choose with Shift-T, or with a theme's secret URL hash (e.g. `#creepy`), which
+ * works on phones too. Either way the choice is remembered in this browser.
+ */
 export function ThemeProvider({ children }: { readonly children: ReactNode }) {
-  const [theme, setTheme] = useState(loadTheme);
+  const [theme, setTheme] = useState(() => themeForHash() ?? loadTheme());
 
   // Before paint, so a saved theme never flashes the default colours first.
   useLayoutEffect(() => applyToPage(theme), [theme]);
 
-  const cycleTheme = () => {
-    const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? DEFAULT_THEME;
-    try {
-      localStorage.setItem(STORAGE_KEY, next.id);
-    } catch {
-      // Unsaved, the choice still lasts until the page is reloaded.
-    }
+  const choose = (next: Theme) => {
+    saveTheme(next);
     setTheme(next);
   };
 
+  useEffect(() => {
+    const followHash = () => {
+      const fromHash = themeForHash();
+      if (fromHash) choose(fromHash);
+    };
+    followHash();
+    window.addEventListener('hashchange', followHash);
+    return () => window.removeEventListener('hashchange', followHash);
+  }, []);
+
+  const cycleTheme = () => choose(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? DEFAULT_THEME);
+
   return <ThemeContext.Provider value={{ theme, cycleTheme }}>{children}</ThemeContext.Provider>;
+}
+
+function themeForHash(): Theme | undefined {
+  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+  return THEMES.find((theme) => theme.secretHash === hash);
+}
+
+function saveTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, theme.id);
+  } catch {
+    // Unsaved, the choice still lasts until the page is reloaded.
+  }
 }
 
 function loadTheme(): Theme {
