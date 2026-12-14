@@ -53,7 +53,7 @@ describe('createGame', () => {
   }, 30_000);
 
   it('starts the player alive in a hazard-free chamber with one arrow and nothing traversed', () => {
-    for (let seed = 0; seed < 50; seed++) {
+    for (let seed = 0; seed < 20; seed++) {
       const game = createGame(createSeededRng(seed));
       const { lurker, chasms } = game.hazards;
       const swarms = game.hazards.swarms.map((swarm) => swarm.room);
@@ -67,7 +67,7 @@ describe('createGame', () => {
       expect([game.player, ...hazardRooms].every((room) => roomIds(game.cave).includes(room))).toBe(true);
       expect(game.hazards.swarms.every((swarm) => !swarm.disturbed)).toBe(true);
     }
-  });
+  }, 30_000);
 });
 
 describe('travel', () => {

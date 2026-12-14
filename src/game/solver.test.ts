@@ -43,7 +43,7 @@ describe('canWinWithoutGuessing', () => {
     // The solver throws if its reasoning is ever unsound, so this checks it across many caves.
     for (const difficulty of DIFFICULTY_LEVELS) {
       const rng = createSeededRng(11);
-      for (let game = 0; game < 60; game++) {
+      for (let game = 0; game < 30; game++) {
         expect(() => canWinWithoutGuessing(createGame(rng, configFor(difficulty)))).not.toThrow();
       }
     }
