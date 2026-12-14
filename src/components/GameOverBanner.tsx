@@ -1,4 +1,5 @@
 import type { GameStatus } from '../game';
+import { useTheme } from '../themes';
 
 interface GameOverBannerProps {
   readonly status: GameStatus;
@@ -8,6 +9,7 @@ interface GameOverBannerProps {
 }
 
 export function GameOverBanner({ status, onNewGame, onDismiss }: GameOverBannerProps) {
+  const { gameOver } = useTheme().theme.text;
   if (status === 'playing') {
     return null;
   }
@@ -15,11 +17,11 @@ export function GameOverBanner({ status, onNewGame, onDismiss }: GameOverBannerP
   return (
     <div className={`game-over ${isWin ? 'game-over--won' : 'game-over--lost'}`} role="alert">
       <div>
-        <strong>{isWin ? 'Victory! The Lurker is dead.' : 'You have perished in the Hollow.'}</strong>
-        <span>The whole cave is now revealed.</span>
+        <strong>{isWin ? gameOver.won : gameOver.lost}</strong>
+        <span>{gameOver.revealed}</span>
       </div>
       <button type="button" className="primary" onClick={onNewGame}>
-        Descend again <kbd>N</kbd>
+        {gameOver.again} <kbd>N</kbd>
       </button>
       <button type="button" className="game-over-close" onClick={onDismiss} aria-label="Close" title="Close (Esc)">
         <svg viewBox="0 0 10 10" aria-hidden="true">

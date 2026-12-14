@@ -1,20 +1,5 @@
 :root {
-  --color-bg: #0f0d0b;
-  --color-panel: #1a1714;
-  --color-border: #332d26;
-  --color-text: #e8e0d4;
-  --color-muted: #9a8f80;
-  --color-accent: #e0a345;
-  --color-danger: #d9534f;
-  --color-success: #6fbf73;
-  --color-lurker: #e5534b;
-  --color-chasm: #4f9a5a;
-  --color-stench: #d8433b;
-  --color-draft: #4f9a5a;
-  --color-swarm: #e0c045;
-  --color-rock: #141210;
-  --color-floor: #6b5a45;
-  --color-floor-dim: #2f2820;
+  /* Every --color-* variable comes from the active theme (src/themes), set on this element. */
   --radius: 10px;
   --sidebar-width: 340px;
 
@@ -24,7 +9,7 @@
    * The solid colour matters on iPhone: Safari paints the areas past the page (the
    * bounce when scrolling, around the notch) with it, and they would otherwise be white.
    */
-  background: var(--color-bg) radial-gradient(circle at 50% 0%, #241f19 0%, var(--color-bg) 60%) fixed;
+  background: var(--color-bg) radial-gradient(circle at 50% 0%, var(--color-bg-glow) 0%, var(--color-bg) 60%) fixed;
   /* Dark browser chrome, scrollbars and form controls to match. */
   color-scheme: dark;
   line-height: 1.5;
@@ -41,7 +26,7 @@ p { margin: 0; }
 button {
   font: inherit;
   color: var(--color-text);
-  background: #2a251f;
+  background: var(--color-button);
   border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 0.45rem 0.9rem;
@@ -50,7 +35,7 @@ button {
 }
 button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 button:disabled { opacity: 0.3; cursor: not-allowed; }
-button.primary { background: var(--color-accent); color: #1a1208; border-color: var(--color-accent); font-weight: 600; }
+button.primary { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); font-weight: 600; }
 button.danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; font-weight: 600; }
 button.wide { width: 100%; }
 
@@ -107,8 +92,8 @@ kbd {
 .calm { color: var(--color-muted); font-style: italic; }
 .senses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .sense { padding: 0.35rem 0.7rem; border-left: 3px solid; background: rgba(255, 255, 255, 0.03); border-radius: 4px; font-size: 0.9rem; }
-.sense--stench { border-color: var(--color-lurker); }
-.sense--draft { border-color: var(--color-chasm); }
+.sense--stench { border-color: var(--color-creature); }
+.sense--draft { border-color: var(--color-pit-sense); }
 .sense--swarm { border-color: var(--color-swarm); margin-bottom: 0.6rem; }
 
 .controls { display: flex; flex-direction: column; gap: 0.85rem; align-items: stretch; }
@@ -179,8 +164,8 @@ kbd {
 .game-over-close:focus-visible { color: var(--color-text); background: rgba(255, 255, 255, 0.08); }
 .game-over strong { font-size: 1.1rem; }
 .game-over span { color: var(--color-muted); font-size: 0.85rem; }
-.game-over--won { background: rgba(30, 50, 31, 0.85); border-color: var(--color-success); }
-.game-over--lost { background: rgba(55, 22, 21, 0.85); border-color: var(--color-danger); }
+.game-over--won { background: var(--color-won-banner); border-color: var(--color-success); }
+.game-over--lost { background: var(--color-lost-banner); border-color: var(--color-danger); }
 
 .header-actions { display: flex; gap: 0.5rem; }
 
@@ -194,7 +179,7 @@ kbd {
   max-height: calc(100vh - 4rem);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
-.modal::backdrop { background: rgba(8, 6, 4, 0.75); backdrop-filter: blur(3px); }
+.modal::backdrop { background: var(--color-backdrop); backdrop-filter: blur(3px); }
 .modal-body { padding: 1.5rem; }
 .modal h2 { font-size: 1.4rem; color: var(--color-accent); text-transform: none; letter-spacing: 0.02em; }
 .how-to-play p, .how-to-play ul { color: var(--color-muted); font-size: 0.92rem; margin-top: 0.75rem; }
@@ -217,12 +202,12 @@ kbd {
   width: min(720px, calc(100vw - 2rem));
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
-.difficulty-dialog::backdrop { background: rgba(8, 6, 4, 0.75); backdrop-filter: blur(3px); }
+.difficulty-dialog::backdrop { background: var(--color-backdrop); backdrop-filter: blur(3px); }
 .difficulty-dialog h2 { font-size: 1.4rem; color: var(--color-accent); text-transform: none; letter-spacing: 0.02em; margin-bottom: 0.25rem; }
 .difficulty-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 1rem; }
 @media (max-width: 640px) { .difficulty-options { grid-template-columns: 1fr; } }
 .difficulty-option { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; text-align: left; padding: 1rem; border-radius: 10px; }
-.difficulty-option:focus-visible, .difficulty-option:focus { border-color: var(--color-accent); background: #3a332a; outline: none; }
+.difficulty-option:focus-visible, .difficulty-option:focus { border-color: var(--color-accent); background: var(--color-button-hover); outline: none; }
 .difficulty-name { font-size: 1.15rem; font-weight: 700; }
 .difficulty-description { color: var(--color-muted); font-size: 0.88rem; flex: 1; }
 .difficulty-stats { font-size: 0.78rem; color: var(--color-accent); }
@@ -234,7 +219,7 @@ kbd {
 .rock { fill: var(--color-rock); stroke: var(--color-border); stroke-width: 2; }
 .rock--edge-to-edge { stroke: none; }
 .grid-labels text { fill: var(--color-muted); font-size: 14px; font-weight: 600; text-anchor: middle; }
-.unexplored { fill: #3a332b; }
+.unexplored { fill: var(--color-unexplored); }
 
 .bend { fill: none; stroke-linecap: butt; }
 .bend--walked { stroke: var(--color-floor); }
@@ -244,25 +229,13 @@ kbd {
 .chamber--visited .chamber-floor, .chamber--visited .doorway { fill: var(--color-floor); }
 .chamber--revealed .chamber-floor, .chamber--revealed .doorway { fill: var(--color-floor-dim); }
 .chamber--draft .chamber-floor, .chamber--draft .doorway,
-.chamber--chasm .chamber-floor, .chamber--chasm .doorway { fill: var(--color-draft); }
-.chasm-pit { pointer-events: none; }
-.chasm-texture-base { fill: #2a5a32; }
-.chasm-texture-dark { fill: #12281a; }
-.chasm-texture-light { fill: #46834f; }
-.stench { fill: var(--color-stench); }
+.chamber--pit .chamber-floor, .chamber--pit .doorway { fill: var(--color-pit-sense); }
+.stench { fill: var(--color-creature-sense); }
 
-.lurker-icon { pointer-events: none; }
-.lurker-body { fill: var(--color-lurker); }
-.lurker-shade { fill: #000; opacity: 0.28; }
-.lurker-tentacles { fill: none; stroke: var(--color-lurker); stroke-width: 3.6; stroke-linecap: round; }
-.lurker-tentacles--back { stroke: #a8352f; }
-.lurker-eyes { fill: var(--color-rock); }
-.lurker-glint { fill: #ffd27a; }
-.moth-icon { stroke: var(--color-swarm); fill: var(--color-swarm); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.chamber--lurker .chamber-floor { stroke: var(--color-lurker); stroke-width: 3; }
+.chamber--creature .chamber-floor { stroke: var(--color-creature); stroke-width: 3; }
 .chamber--swarm .chamber-floor { stroke: var(--color-swarm); stroke-width: 3; }
 
-.player-figure { fill: var(--color-accent); stroke: #1a1208; stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
+.player-figure { fill: var(--color-accent); stroke: var(--color-on-accent); stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
 .player-glow { fill: var(--color-accent); opacity: 0.25; animation: pulse 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .player-token--dead .player-figure { fill: #666; stroke: var(--color-danger); }
 .player-token--dead .player-glow { display: none; }
@@ -270,9 +243,9 @@ kbd {
 
 
 .target-cell { fill: transparent; stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 6 6; cursor: pointer; opacity: 0.45; transition: opacity 120ms, fill 120ms; }
-.target-cell:focus-visible { opacity: 1; fill: rgba(224, 163, 69, 0.12); outline: none; }
+.target-cell:focus-visible { opacity: 1; fill: color-mix(in srgb, var(--color-accent) 12%, transparent); outline: none; }
 .target-cell--aim { stroke: var(--color-danger); opacity: 0.7; }
-.target-cell--aim:focus-visible { fill: rgba(217, 83, 79, 0.15); }
+.target-cell--aim:focus-visible { fill: color-mix(in srgb, var(--color-danger) 15%, transparent); }
 
 .sound-board { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; gap: 1rem; }
 .sound-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
@@ -321,11 +294,11 @@ kbd {
 /* On touch screens a tap would otherwise leave the highlight stuck on. */
 
 @media (hover: hover) {
-  button:hover:not(:disabled) { background: #3a332a; border-color: var(--color-accent); }
-  button.primary:hover:not(:disabled) { background: #f0b65a; }
-  button.danger:hover:not(:disabled) { background: #e8615c; }
+  button:hover:not(:disabled) { background: var(--color-button-hover); border-color: var(--color-accent); }
+  button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+  button.danger:hover:not(:disabled) { background: var(--color-danger-hover); }
   .game-over-close:hover { color: var(--color-text); background: rgba(255, 255, 255, 0.08); }
-  .target-cell:hover { opacity: 1; fill: rgba(224, 163, 69, 0.12); }
-  .target-cell--aim:hover { fill: rgba(217, 83, 79, 0.15); }
+  .target-cell:hover { opacity: 1; fill: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+  .target-cell--aim:hover { fill: color-mix(in srgb, var(--color-danger) 15%, transparent); }
   .button-link:hover { border-color: var(--color-accent); }
 }

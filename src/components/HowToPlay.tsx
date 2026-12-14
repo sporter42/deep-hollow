@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react';
 import type { GameConfig, Sense } from '../game';
 import { useModalDialog } from '../hooks/useModalDialog';
-import { MothIcon } from './MothIcon';
-import { SENSE_COLORS, senseLabel } from './senseStyles';
+import { useTheme } from '../themes';
+import { SENSE_COLORS } from './senseStyles';
 
 interface HowToPlayProps {
   readonly isOpen: boolean;
@@ -11,15 +11,23 @@ interface HowToPlayProps {
   readonly onClose: () => void;
 }
 
+/** The rules, in the theme's words. Only the controls (keys or taps) are described here. */
 export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps) {
   const { ref } = useModalDialog(isOpen);
-  const { columns, rows, chasmCount, swarmCount, startingArrows } = config;
+  const { text, graphics } = useTheme().theme;
+  const { help, weapon, hazardNames } = text;
 
   /** Escape, the close button and a click on the backdrop all close the dialog. */
   const handleClose = () => isOpen && onClose();
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
     if (event.target === event.currentTarget) onClose();
   };
+
+  const swarmIcon = (
+    <svg className="legend-icon" viewBox="-23 -16 46 32" role="img" aria-label={`with a ${hazardNames.swarm.toLowerCase()}`}>
+      <graphics.Swarm />
+    </svg>
+  );
 
   return (
     <dialog
@@ -31,13 +39,7 @@ export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps)
     >
       <div className="modal-body">
         <h2 id="how-to-play-heading">How to play</h2>
-        <p>
-          The Hollow is {articleFor(columns)} {columns}×{rows} warren of chambers. Some chambers open straight into their neighbours.
-          Others are joined by passages that bend and curve to the next chamber. However long a passage, it takes one
-          step to walk. Somewhere in the dark sleeps the{' '}
-          <strong>Lurker</strong>. Find it and kill it. You carry{' '}
-          {startingArrows === 1 ? 'a single arrow' : `${startingArrows} arrows`}.
-        </p>
+        <p>{help.intro(config)}</p>
         <p>
           {isMobile ? (
             <>
@@ -48,43 +50,31 @@ export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps)
               Move with the <strong>arrow keys</strong> or the compass.
             </>
           )}{' '}
-          You can only leave a chamber through one of its
-          doorways. The cave <strong>wraps around</strong>: a passage off one edge comes out on the opposite edge. The
-          map shows only the chambers you have visited and the passages you have walked.
+          {help.movement}
         </p>
         <ul>
-          <li>
-            <strong>Chasms</strong> ({chasmCount}): step into one and you fall to your death.
-          </li>
-          <li>
-            <strong>Moth swarms</strong> ({swarmCount}): they give no warning. The first time you enter their chamber
-            they only stir, and the map marks it{' '}
-            <svg className="legend-icon" viewBox="-23 -16 46 32" role="img" aria-label="with a moth">
-              <MothIcon className="moth-icon" />
-            </svg>
-            . Enter it again and they carry you off to a random chamber, then settle somewhere new.
-          </li>
-          <li>
-            <strong>The Lurker</strong>: walk into its chamber and it devours you.
-          </li>
+          <li>{help.pit(config)}</li>
+          <li>{help.swarm(config, swarmIcon)}</li>
+          <li>{help.creature}</li>
         </ul>
-        <p>Some dangers can be sensed from nearby chambers:</p>
+        <p>{help.sensesIntro}</p>
         <ul className="legend">
           {(Object.keys(SENSE_COLORS) as Sense[]).map((sense) => (
             <li key={sense}>
               <span className={`legend-swatch legend-swatch--${sense}`} style={{ background: SENSE_COLORS[sense] }} />{' '}
-              {senseLabel(sense, config)}
+              {help.senseLegend[sense](config)}
             </li>
           ))}
         </ul>
         <p>
-          {isMobile ? 'Tap Ready your arrow' : (
+          {isMobile ? (
+            `Tap ${weapon.ready}`
+          ) : (
             <>
-              Press <kbd>F</kbd> to ready your arrow
+              Press <kbd>F</kbd> to {weapon.readyPhrase}
             </>
           )}
-          , then choose a passage to shoot down. The arrow cannot be steered. It
-          follows that passage into the next chamber and stops there.
+          {help.shooting}
         </p>
         <button type="button" className="primary modal-close" onClick={onClose} autoFocus>
           Got it <kbd>Esc</kbd>
@@ -92,10 +82,4 @@ export function HowToPlay({ isOpen, config, isMobile, onClose }: HowToPlayProps)
       </div>
     </dialog>
   );
-}
-
-/** "an" before numbers that are spoken starting with a vowel (8, 11, 18, 80…), otherwise "a". */
-function articleFor(number: number): 'a' | 'an' {
-  const digits = String(number);
-  return digits.startsWith('8') || digits === '11' || digits === '18' ? 'an' : 'a';
 }

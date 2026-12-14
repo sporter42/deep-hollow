@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import {
   adjacentRoom,
   cellIds,
@@ -28,10 +29,8 @@ import {
   HALF,
   PASSAGE_WIDTH,
 } from './caveGeometry';
-import { LurkerIcon } from './LurkerIcon';
-import { MothIcon } from './MothIcon';
+import { useTheme, type Theme } from '../themes';
 import { PersonFigure } from './PersonFigure';
-import { senseLabel } from './senseStyles';
 import { hasDisturbedSwarm } from './swarms';
 
 const MARGIN = 48;
@@ -41,12 +40,11 @@ const LABEL_INSET = 14;
 /** How far a passage that wraps around the cave pokes out past the edge of the map. */
 const WRAP_STUB_LENGTH = 24;
 const STENCH_RADIUS = 27;
-const CHASM_PIT_RADIUS = 24;
-const MOTH_SCALE = 0.65;
-const LURKER_SCALE = 1.12;
+const PIT_RADIUS = 24;
+const SWARM_SCALE = 0.65;
+const CREATURE_SCALE = 1.12;
 
-type HazardKind = 'lurker' | 'chasm' | 'swarm';
-const HAZARD_NAMES: Record<HazardKind, string> = { lurker: 'The Lurker', chasm: 'Chasm', swarm: 'Moth swarm' };
+type HazardKind = 'creature' | 'pit' | 'swarm';
 
 interface CaveMapProps {
   readonly game: GameState;
@@ -63,6 +61,7 @@ interface CaveMapProps {
 
 export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact = false }: CaveMapProps) {
   const { cave } = game;
+  const { theme } = useTheme();
   const margin = isCompact ? COMPACT_MARGIN : MARGIN;
   const isOver = game.status !== 'playing';
   const width = cave.columns * CELL;
@@ -82,9 +81,9 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
       viewBox={`${-margin} ${-margin} ${width + margin * 2} ${height + margin * 2}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Map of the explored cave"
+      aria-label={theme.text.mapLabel}
     >
-      <ChasmPaint />
+      <theme.graphics.PitDefs />
       {isCompact ? (
         <rect
           className="rock rock--edge-to-edge"
@@ -116,6 +115,7 @@ export function CaveMap({ game, isAiming, isTargetable, onCellClick, isCompact =
           key={`chamber-${room}`}
           cave={cave}
           config={game.config}
+          theme={theme}
           room={room}
           isVisited={isVisited(room)}
           senses={sensesAt(room)}
@@ -152,6 +152,7 @@ function GridLabels({ cave }: { readonly cave: Cave }) {
 interface ChamberProps {
   readonly cave: Cave;
   readonly config: GameConfig;
+  readonly theme: Theme;
   readonly room: RoomId;
   readonly isVisited: boolean;
   readonly senses: readonly Sense[];
@@ -159,7 +160,8 @@ interface ChamberProps {
 }
 
 /** A chamber: a round room with a doorway on each side a passage leaves from, tinted by what was sensed there. */
-function Chamber({ cave, config, room, isVisited, senses, hazard }: ChamberProps) {
+function Chamber({ cave, config, theme, room, isVisited, senses, hazard }: ChamberProps) {
+  const { senseLegend } = theme.text.help;
   const origin = cellOrigin(cave, room);
   const center = cellCenter(cave, room);
   const hasDraft = senses.includes('draft');
@@ -175,69 +177,42 @@ function Chamber({ cave, config, room, isVisited, senses, hazard }: ChamberProps
 
   return (
     <g className={classes}>
-      {hasDraft && <title>{senseLabel('draft', config)}</title>}
+      {hasDraft && <title>{senseLegend.draft(config)}</title>}
       {exitsOf(cave, room).map((direction) => (
         <Doorway key={direction} origin={origin} direction={direction} />
       ))}
       <circle className="chamber-floor" cx={center.x} cy={center.y} r={CHAMBER_RADIUS} />
       {hasStench && (
         <circle className="stench" cx={center.x} cy={center.y} r={STENCH_RADIUS}>
-          <title>{senseLabel('stench', config)}</title>
+          <title>{senseLegend.stench(config)}</title>
         </circle>
       )}
-      {hazard && <HazardIcon hazard={hazard} center={center} />}
+      {hazard && <HazardIcon theme={theme} hazard={hazard} center={center} />}
     </g>
   );
 }
 
-function HazardIcon({ hazard, center }: { readonly hazard: HazardKind; readonly center: { x: number; y: number } }) {
-  const placeAt = (scale: number) => `translate(${center.x} ${center.y}) scale(${scale})`;
-  switch (hazard) {
-    case 'lurker':
-      return (
-        <g transform={placeAt(LURKER_SCALE)}>
-          <title>{HAZARD_NAMES.lurker}</title>
-          <LurkerIcon className="lurker-icon" />
-        </g>
-      );
-    case 'swarm':
-      return (
-        <g transform={placeAt(MOTH_SCALE)}>
-          <title>{HAZARD_NAMES.swarm}</title>
-          <MothIcon className="moth-icon" />
-        </g>
-      );
-    case 'chasm':
-      return (
-        <g className="chasm-pit">
-          <title>{HAZARD_NAMES.chasm}</title>
-          <circle cx={center.x} cy={center.y} r={CHASM_PIT_RADIUS} fill={`url(#${CHASM_TEXTURE_ID})`} />
-          <circle cx={center.x} cy={center.y} r={CHASM_PIT_RADIUS} fill={`url(#${CHASM_DEPTH_ID})`} />
-        </g>
-      );
-  }
+interface HazardIconProps {
+  readonly theme: Theme;
+  readonly hazard: HazardKind;
+  readonly center: { readonly x: number; readonly y: number };
 }
 
-const CHASM_TEXTURE_ID = 'chasm-texture';
-const CHASM_DEPTH_ID = 'chasm-depth';
-
-/** Shared paint for chasm pits: a speckled rock texture, darkened towards the middle. */
-function ChasmPaint() {
+/** The theme's drawing of a hazard, centred in its chamber, named in a tooltip. */
+function HazardIcon({ theme, hazard, center }: HazardIconProps) {
+  const { Creature, Swarm, Pit } = theme.graphics;
+  const placeAt = (scale = 1) => `translate(${center.x} ${center.y}) scale(${scale})`;
+  const drawings: Record<HazardKind, { readonly scale?: number; readonly drawing: ReactElement }> = {
+    creature: { scale: CREATURE_SCALE, drawing: <Creature /> },
+    swarm: { scale: SWARM_SCALE, drawing: <Swarm /> },
+    pit: { drawing: <Pit radius={PIT_RADIUS} /> },
+  };
+  const { scale, drawing } = drawings[hazard];
   return (
-    <defs>
-      <pattern id={CHASM_TEXTURE_ID} width={9} height={9} patternUnits="userSpaceOnUse">
-        <rect className="chasm-texture-base" width={9} height={9} />
-        <circle className="chasm-texture-dark" cx={2} cy={2} r={1.6} />
-        <circle className="chasm-texture-dark" cx={6.5} cy={6} r={1.2} />
-        <circle className="chasm-texture-light" cx={6.5} cy={1.5} r={0.7} />
-        <circle className="chasm-texture-light" cx={2} cy={7} r={0.6} />
-      </pattern>
-      <radialGradient id={CHASM_DEPTH_ID}>
-        <stop offset="0%" stopColor="#000" stopOpacity={0.45} />
-        <stop offset="70%" stopColor="#000" stopOpacity={0.1} />
-        <stop offset="100%" stopColor="#000" stopOpacity={0} />
-      </radialGradient>
-    </defs>
+    <g transform={placeAt(scale)}>
+      <title>{theme.text.hazardNames[hazard]}</title>
+      {drawing}
+    </g>
   );
 }
 
@@ -344,8 +319,8 @@ function TargetCell({ cave, cell, isAiming, onClick }: TargetCellProps) {
 
 function hazardIn(game: GameState, room: RoomId): HazardKind | null {
   const { lurker, chasms, swarms } = game.hazards;
-  if (lurker === room) return 'lurker';
-  if (chasms.includes(room)) return 'chasm';
+  if (lurker === room) return 'creature';
+  if (chasms.includes(room)) return 'pit';
   if (swarms.some((swarm) => swarm.room === room)) return 'swarm';
   return null;
 }

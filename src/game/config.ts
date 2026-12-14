@@ -24,7 +24,6 @@ export interface GameConfig {
 
 export interface DifficultyPreset {
   readonly label: string;
-  readonly description: string;
   readonly passagesPerRoom: number;
   readonly swarmCount: number;
 }
@@ -34,19 +33,16 @@ export const DIFFICULTY_LEVELS: readonly Difficulty[] = ['easy', 'medium', 'hard
 export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyPreset>> = {
   easy: {
     label: 'Easy',
-    description: 'An open warren with many loops, so there is usually a way around danger.',
     passagesPerRoom: 1.4,
     swarmCount: 1,
   },
   medium: {
     label: 'Medium',
-    description: 'Winding tunnels with a few shortcuts.',
     passagesPerRoom: 1.2,
     swarmCount: 3,
   },
   hard: {
     label: 'Hard',
-    description: 'A tight labyrinth of dead ends, swarming with moths.',
     passagesPerRoom: 1.05,
     swarmCount: 5,
   },

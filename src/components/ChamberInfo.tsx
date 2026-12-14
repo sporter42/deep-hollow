@@ -1,4 +1,5 @@
-import { describeChamber, roomLabel, SENSE_DESCRIPTIONS, type GameState } from '../game';
+import { exitsOf, roomLabel, type GameState } from '../game';
+import { useTheme } from '../themes';
 import { hasDisturbedSwarm } from './swarms';
 
 interface ChamberInfoProps {
@@ -6,24 +7,25 @@ interface ChamberInfoProps {
 }
 
 export function ChamberInfo({ game }: ChamberInfoProps) {
+  const { room } = useTheme().theme.text;
   const senses = game.discoveries[game.player] ?? [];
 
   return (
     <section className="panel chamber-info" aria-labelledby="chamber-heading">
-      <h2 id="chamber-heading">Chamber {roomLabel(game.cave, game.player)}</h2>
-      <p className="chamber-shape">{describeChamber(game.cave, game.player)}</p>
+      <h2 id="chamber-heading">{room.heading(roomLabel(game.cave, game.player))}</h2>
+      <p className="chamber-shape">{room.exits(exitsOf(game.cave, game.player))}</p>
       {game.status === 'playing' && hasDisturbedSwarm(game, game.player) && (
-        <p className="sense sense--swarm">Moths stir restlessly on the walls. Don't come back here.</p>
+        <p className="sense sense--swarm">{room.swarmStirred}</p>
       )}
       {game.status !== 'playing' ? (
-        <p className="calm">The hunt is over.</p>
+        <p className="calm">{room.over}</p>
       ) : senses.length === 0 ? (
-        <p className="calm">All is quiet. Nothing stirs nearby.</p>
+        <p className="calm">{room.calm}</p>
       ) : (
         <ul className="senses">
           {senses.map((sense) => (
             <li key={sense} className={`sense sense--${sense}`}>
-              {SENSE_DESCRIPTIONS[sense]}
+              {room.senses[sense]}
             </li>
           ))}
         </ul>
