@@ -71,7 +71,7 @@ export const wumpus: Theme = {
         case 'arrowFlew':
           return `Your arrow flies down the tunnel into cavern ${label(event.room)}.`;
         case 'arrowHitLurker':
-          return 'A muffled squeal shakes the earth. You have killed the Wumpus!';
+          return 'A muffled squeal shakes the earth. You have slain the Wumpus!';
         case 'arrowMissed':
           return 'The arrow thunks into packed earth. The cavern was empty.';
         case 'lurkerWoke':
@@ -110,7 +110,7 @@ export const wumpus: Theme = {
     },
 
     gameOver: {
-      won: 'Victory! The Wumpus has been killed.',
+      won: 'Victory! The Wumpus has been slain.',
       lost: 'You have been lost to the caves.',
       revealed: 'The whole maze of caverns is now revealed.',
       again: 'Play again',
