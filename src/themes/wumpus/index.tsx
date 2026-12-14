@@ -121,9 +121,9 @@ export const wumpus: Theme = {
       prompt: '',
       backToGame: 'Back to the hunt',
       descriptions: {
-        easy: 'A roomy set of looping tunnels, so there is usually a way around danger. Always winnable without guessing.',
-        medium: 'Twisting tunnels with a few shortcuts.',
-        hard: 'A cramped maze of dead ends, crowded with bats.',
+        easy: 'Winnable without forcing a guess.',
+        medium: 'Twisting tunnels make for a fun adventure.',
+        hard: 'A challenging maze of dead ends, crowded with bats.',
       },
       stats: (preset) => `${preset.passagesPerRoom} tunnels per cavern · ${counted(preset.swarmCount, 'bat colony')}`,
     },

@@ -120,7 +120,7 @@ export const deepHollow: Theme = {
       prompt: 'How treacherous should the Hollow be?',
       backToGame: 'Back to the hunt',
       descriptions: {
-        easy: 'An open warren with many loops, so there is usually a way around danger. Always winnable without guessing.',
+        easy: 'Winnable without forcing a guess.',
         medium: 'Winding tunnels with a few shortcuts.',
         hard: 'A tight labyrinth of dead ends, swarming with moths.',
       },
