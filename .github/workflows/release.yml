@@ -1,0 +1,92 @@
+name: Release
+
+# When a version tag like v1.4.0 is pushed, add that tag to the image the Container workflow
+# already built and pushed for the tagged commit, instead of building it again, so the release
+# is exactly the image that was tested. The tagged commit must be on main.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  tag-image:
+    name: Tag the commit's image in ECR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job sign in to AWS as the CI role, with no stored keys
+    env:
+      REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tagged commit is on main
+        id: commit
+        run: |
+          sha=$(git rev-parse "${GITHUB_REF}^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$VERSION points at $sha, which is not on main. Only commits on main have images in ECR."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Add the version tag to the commit's image
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          media_types="application/vnd.oci.image.index.v1+json application/vnd.docker.distribution.manifest.list.v2+json application/vnd.oci.image.manifest.v1+json application/vnd.docker.distribution.manifest.v2+json"
+
+          get_image() { # prints the BatchGetImage response for one tag
+            aws ecr batch-get-image --repository-name "$REPOSITORY" \
+              --image-ids imageTag="$1" --accepted-media-types $media_types --output json
+          }
+
+          # The Container workflow may still be building this commit if the tag was pushed right
+          # after merging, so wait up to 20 minutes for its image to appear.
+          for attempt in $(seq 1 40); do
+            image=$(get_image "$SHA")
+            [ "$(jq '.images | length' <<<"$image")" -gt 0 ] && break
+            if [ "$attempt" -eq 40 ]; then
+              echo "::error::No image tagged $SHA in $REPOSITORY. Did the Container workflow succeed for this commit?"
+              exit 1
+            fi
+            echo "Waiting for the image for $SHA ($attempt/40)..."
+            sleep 30
+          done
+
+          digest=$(jq -r '.images[0].imageId.imageDigest' <<<"$image")
+          media_type=$(jq -r '.images[0].imageManifestMediaType' <<<"$image")
+          # Write the manifest byte for byte (-j: no trailing newline) so its digest is unchanged.
+          jq -j '.images[0].imageManifest' <<<"$image" > manifest.json
+
+          existing=$(jq -r '.images[0].imageId.imageDigest // empty' <<<"$(get_image "$VERSION")")
+          if [ "$existing" = "$digest" ]; then
+            echo "$VERSION already points at $digest; nothing to do."
+          elif [ -n "$existing" ]; then
+            echo "::error::$VERSION already exists in $REPOSITORY for a different image ($existing). Release tags are immutable."
+            exit 1
+          else
+            aws ecr put-image --repository-name "$REPOSITORY" --image-tag "$VERSION" \
+              --image-manifest file://manifest.json --image-manifest-media-type "$media_type" \
+              --image-digest "$digest" > /dev/null
+            echo "Tagged $digest as $VERSION."
+          fi
+
+          registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
+          echo "### Released $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$registry/$REPOSITORY:$VERSION\`  " >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$registry/$REPOSITORY@$digest\`" >> "$GITHUB_STEP_SUMMARY"
