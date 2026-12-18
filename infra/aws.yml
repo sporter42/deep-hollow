@@ -2,16 +2,17 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Deep Hollow container publishing: an ECR repository for the web image, and an IAM role that
   GitHub Actions on the repository's main branch assumes through the account's existing GitHub
-  OIDC provider to push images, so no long-lived AWS keys are stored in GitHub.
+  OIDC provider to push images, and that release tags (v*) assume to add a version tag to an
+  image already pushed, so no long-lived AWS keys are stored in GitHub.
 
 Metadata:
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
   com.aws.cloudformation.Context:
-    arch: GH Actions (main) -OIDC-> CiRole -> push -> WebRepository
+    arch: GH Actions (main | tags v*) -OIDC-> CiRole -> push / retag -> WebRepository
     must:
       - OIDC provider token.actions.githubusercontent.com pre-exists in acct; not owned by this stack
-    ref: [README.md, .github/workflows/container.yml]
+    ref: [README.md, .github/workflows/container.yml, .github/workflows/release.yml]
 
 Parameters:
   GitHubSubjectPrefix:
@@ -33,7 +34,9 @@ Parameters:
     Type: Number
     Default: 30
     MinValue: 1
-    Description: How many of the most recent images ECR keeps; older ones expire.
+    Description: >-
+      How many of the most recent images ECR keeps; older ones expire. Images with a release tag
+      (v*) are never expired.
 
 Resources:
   WebRepository:
@@ -42,7 +45,7 @@ Resources:
     UpdateReplacePolicy: Retain
     Metadata:
       com.aws.cloudformation.Context:
-        why: holds web images; IMMUTABLE_WITH_EXCLUSION (matches other repos in acct) -> SHA tags immutable, only `main`/`branch-*` can move; lifecycle caps storage cost
+        why: holds web images; IMMUTABLE_WITH_EXCLUSION (matches other repos in acct) -> SHA tags immutable, only `main`/`branch-*` can move; lifecycle caps storage cost but never expires release (v*) images
         must:
           - Retain -> images survive stack delete
           - name must match ECR_REPOSITORY var in GitHub
@@ -66,7 +69,13 @@ Resources:
             "rules": [
               {
                 "rulePriority": 1,
-                "description": "Keep only the most recent ${ImagesToKeep} images",
+                "description": "Keep release images: an image this rule matches cannot be expired by a lower-priority rule",
+                "selection": { "tagStatus": "tagged", "tagPatternList": ["v*"], "countType": "imageCountMoreThan", "countNumber": 10000 },
+                "action": { "type": "expire" }
+              },
+              {
+                "rulePriority": 2,
+                "description": "Keep only the most recent ${ImagesToKeep} other images",
                 "selection": { "tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": ${ImagesToKeep} },
                 "action": { "type": "expire" }
               }
@@ -79,12 +88,12 @@ Resources:
       com.aws.cloudformation.Context:
         why: short-lived creds per CI run via OIDC instead of stored access keys
         must:
-          - trust only aud=sts.amazonaws.com & sub=<GitHubSubjectPrefix>:ref:refs/heads/main (no PRs/forks/other branches)
+          - trust only aud=sts.amazonaws.com & sub=<GitHubSubjectPrefix>:ref:refs/heads/main or :ref:refs/tags/v* (no PRs/forks/other branches)
           - sub uses immutable owner/repo IDs -> a recreated repo of same name cannot assume role
           - push perms scoped to WebRepository ARN only; GetAuthorizationToken needs "*" (no resource-level support)
     Properties:
       RoleName: !Ref CiRoleName
-      Description: Assumed by GitHub Actions on main to push Deep Hollow images to ECR.
+      Description: Assumed by GitHub Actions on main and on v* tags to push and tag Deep Hollow images in ECR.
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -96,7 +105,10 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:ref:refs/heads/main
+              StringLike:
+                token.actions.githubusercontent.com:sub:
+                  - !Sub ${GitHubSubjectPrefix}:ref:refs/heads/main
+                  - !Sub ${GitHubSubjectPrefix}:ref:refs/tags/v*
       Policies:
         - PolicyName: push-web-image
           PolicyDocument:
