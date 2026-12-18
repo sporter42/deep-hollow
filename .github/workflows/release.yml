@@ -3,6 +3,7 @@ name: Release
 # When a version tag like v1.4.0 is pushed, add that tag to the image the Container workflow
 # already built and pushed for the tagged commit, instead of building it again, so the release
 # is exactly the image that was tested. The tagged commit must be on main.
+# Then create the GitHub release, so a release only appears once its image can be deployed.
 on:
   push:
     tags: ["v*.*.*"]
@@ -90,3 +91,23 @@ jobs:
           echo "### Released $VERSION" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$registry/$REPOSITORY:$VERSION\`  " >> "$GITHUB_STEP_SUMMARY"
           echo "\`$registry/$REPOSITORY@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+
+  github-release:
+    name: Create the GitHub release
+    needs: tag-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # lets the job create the release; kept apart from the job that signs in to AWS
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - name: Create the release, unless it already exists
+        run: |
+          # Creating a release on GitHub's website pushes the tag too, so it may be there already.
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "Release $VERSION already exists; leaving it as it is."
+          else
+            gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes
+          fi
