@@ -12,7 +12,7 @@ Metadata:
     arch: GH Actions (main | tags v*) -OIDC-> CiRole -> push / retag -> WebRepository
     must:
       - OIDC provider token.actions.githubusercontent.com pre-exists in acct; not owned by this stack
-    ref: [README.md, .github/workflows/container.yml, .github/workflows/release.yml]
+    ref: [docs/containers-and-ci.md, .github/workflows/container.yml, .github/workflows/release.yml]
 
 Parameters:
   GitHubSubjectPrefix:
