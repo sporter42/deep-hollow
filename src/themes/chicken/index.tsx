@@ -23,7 +23,7 @@ export const chicken: Theme = {
 
   text: {
     name: 'Hunt the Chicken',
-    tagline: ['The closer the henhouse...', 'the fresher the egg.'],
+    tagline: ['The closer the henhouse...', 'the fresher the egg.™️'],
     journalHeading: 'Game log',
     mapLabel: 'Maze of caverns and twisting tunnels',
     hazardNames: { creature: 'The Kreher', pit: 'Escarpment', swarm: 'Bat' },
